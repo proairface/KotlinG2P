@@ -44,6 +44,11 @@ package io.github.proairface.kotling2p
  *   preserves sentence-ending punctuation as a real pause cue — without both of these, a
  *   multi-word sentence reads as a flat, evenly-paused list of words instead of a fluent
  *   sentence, which is not obvious from single-word testing alone.
+ * - Numbers ("263", "123a", "2e", "12,5") are spelled out by [DutchNumbers] in the shape
+ *   espeak-ng gives them, and a comma, colon or semicolon inside a sentence is kept as a pause
+ *   cue like a sentence end. Before this, digits vanished from the spoken sentence and every
+ *   clause ran into the next; confirmed by Whisper transcribing synthesized audio before and
+ *   after ("Over meter links af" became "Over 300 meter linksaf").
  * - The offglide symbols in the WikiPron-derived phoneme inventory (`i̯`, `u̯`, `y̯`) use a
  *   different Unicode encoding (a combining diacritic) than what actual espeak-trained Piper
  *   voices expect (plain `ɪ`, `ʊ`, `y`) — this was silently corrupting diphthongs in words like
@@ -86,35 +91,46 @@ class DutchG2P(
 
     /**
      * Espeak-style IPA transcription for [text], ready for a Piper-trained Dutch voice's phoneme
-     * vocabulary — same convention as [G2P.toEspeakIpa]. Sentence-ending punctuation (`.!?`) is
-     * preserved as a literal token: the target voice's vocabulary has one, and dropping it makes
-     * a multi-sentence phrase read as one run-on sentence with no pause at the boundary.
+     * vocabulary — same convention as [G2P.toEspeakIpa]. Punctuation that marks a pause
+     * (`,:;.!?`) is preserved as a literal character attached to the word before it, the way
+     * `piper_phonemize` emits it: the target voice's vocabulary has those symbols, and dropping
+     * them makes a sentence read as one breathless run with no pause at a comma or a boundary.
+     * Numbers are spelled out by [DutchNumbers] ("Keizersgracht 123a" used to lose its number
+     * entirely). A hyphen separates words ("Noord-Holland"); any other character is dropped.
      */
     fun toEspeakIpa(text: String): String {
-        val sentenceEnd = Regex("""([.!?])""")
-        val sentences = sentenceEnd.split(text).map { it.trim() }.filter { it.isNotEmpty() }
-        val punctuation = sentenceEnd.findAll(text).map { it.value }.toList()
+        val out = StringBuilder()
+        for (token in TOKEN.findAll(text.lowercase())) {
+            val (number, suffix, word, punctuation) = token.destructured
+            when {
+                punctuation.isNotEmpty() -> if (out.isNotEmpty()) out.append(punctuation)
+                number.isNotEmpty() -> DutchNumbers.spell(number, suffix).forEach { appendWord(out, DutchNumbers.render(it)) }
+                else -> word.trim('\'', '’').takeIf { it.isNotEmpty() }?.let { appendWord(out, transcribeWord(it)) }
+            }
+        }
+        return fixDiphthongNucleus(out.toString())
+    }
 
-        return sentences.mapIndexed { index, sentence ->
-            val words = sentence.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
-                .joinToString(" ") { word -> transcribeWord(word) }
-            words + (punctuation.getOrNull(index) ?: "")
-        }.joinToString(" ").let(::fixDiphthongNucleus)
+    private fun appendWord(out: StringBuilder, ipa: String) {
+        if (ipa.isEmpty()) return
+        if (out.isNotEmpty()) out.append(' ')
+        out.append(ipa)
     }
 
     private fun transcribeWord(word: String): String {
         val destress = word in UNSTRESSED_FUNCTION_WORDS
         val symbols = KNOWN_WORDS[word] ?: transcribeCompoundAware(word)
-        return symbols.joinToString("") { (ipa, stress) ->
-            val marker = when {
-                destress -> ""
-                stress == 1 -> "ˈ"
-                stress == 2 -> "ˌ"
-                else -> ""
-            }
-            marker + ipa
-        }
+        return render(if (destress) symbols.map { (ipa, _) -> ipa to 0 } else symbols)
     }
+
+    private fun render(symbols: List<Pair<String, Int>>): String =
+        symbols.joinToString("") { (ipa, stress) ->
+            when (stress) {
+                1 -> "ˈ"
+                2 -> "ˌ"
+                else -> ""
+            } + ipa
+        }
 
     /**
      * Splits [word] into real-word constituents via [DutchCompoundSegmenter] when it's not a
@@ -152,6 +168,13 @@ class DutchG2P(
     private fun fixDiphthongNucleus(ipa: String): String = ipa.replace("ɑʊ", "ʌʊ")
 
     companion object {
+        /**
+         * One token: a number with any letters written straight after it ("123a", "2e"), a word
+         * (letters and apostrophes, so "auto's" stays one word), or one pause mark. The number
+         * alternative comes first so "1.234" and "12,5" are not cut at their separator.
+         */
+        private val TOKEN = Regex("""(${DutchNumbers.TOKEN.pattern})(\p{L}*)|([\p{L}'’]+)|([,:;.!?])""")
+
         private const val MODEL_RESOURCE_PATH = "lts/dutch-model.bin"
         private const val PHONEME_MAP_RESOURCE_PATH = "lts/dutch-phoneme-map.tsv"
         private const val WORDLIST_RESOURCE_PATH = "lts/dutch-wordlist.txt"

@@ -122,4 +122,63 @@ class DutchG2PTest {
         val ipa = g2p.toEspeakIpa("centrum")
         assertEquals(1, ipa.count { it == 'ˈ' })
     }
+
+    @Test
+    fun `numbers are spelled out instead of vanishing`() {
+        // Shapes checked against piper_phonemize output for the same digits (verification
+        // only): units before tens, primary stress on the first number word, secondary after.
+        assertEquals("tʋˈeːhˌɔndər drˌiɛnzˌɛstəx", g2p.toEspeakIpa("263"))
+        assertEquals("ˈeːnɛntʋˌɪntəx", g2p.toEspeakIpa("21"))
+        assertEquals("nˈeːɣənɛnnˌeːɣəntəx", g2p.toEspeakIpa("99"))
+    }
+
+    @Test
+    fun `honderd keeps its final t only before a vowel`() {
+        assertEquals("hˈɔndərt ˌeːn", g2p.toEspeakIpa("101"))
+        assertEquals("hˈɔndər drˌiɛntʋˌɪntəx", g2p.toEspeakIpa("123"))
+        assertEquals("hˈɔndərt", g2p.toEspeakIpa("100"))
+    }
+
+    @Test
+    fun `thousands and grouped thousands`() {
+        assertEquals("tʋˈeːdˌœyzən drˌihˌɔndər vˌeːrtəx", g2p.toEspeakIpa("2340"))
+        assertEquals(g2p.toEspeakIpa("2340"), g2p.toEspeakIpa("2.340"))
+        assertEquals("dˈœyzənt", g2p.toEspeakIpa("1000"))
+    }
+
+    @Test
+    fun `the number one is never the reduced article`() {
+        assertEquals("ˈeːn", g2p.toEspeakIpa("1"))
+    }
+
+    @Test
+    fun `a house number letter is said by name`() {
+        assertEquals("hˈɔndər drˌiɛntʋˌɪntəx ˈaː", g2p.toEspeakIpa("123a"))
+    }
+
+    @Test
+    fun `ordinals`() {
+        assertEquals("tʋˈeːdə", g2p.toEspeakIpa("2e"))
+        assertEquals("dˈɛrdə", g2p.toEspeakIpa("3de"))
+        assertEquals("ˈɑxtstə", g2p.toEspeakIpa("8ste"))
+        assertEquals("tʋˈɪntəxstə", g2p.toEspeakIpa("20ste"))
+    }
+
+    @Test
+    fun `decimal comma and phone-style leading zeros`() {
+        assertEquals("tʋˈaːlf kˌɔmaː vˌɛɪf", g2p.toEspeakIpa("12,5"))
+        assertEquals("nˈʏl zˌɛs", g2p.toEspeakIpa("06"))
+    }
+
+    @Test
+    fun `a comma inside a sentence is kept as a pause`() {
+        val ipa = g2p.toEspeakIpa("ga rechtdoor, dan links")
+        assertTrue(Regex("""\S, \S""").containsMatchIn(ipa), ipa)
+    }
+
+    @Test
+    fun `a hyphen separates words and a stray quote is dropped`() {
+        assertEquals(g2p.toEspeakIpa("noord holland"), g2p.toEspeakIpa("Noord-Holland"))
+        assertEquals(g2p.toEspeakIpa("links"), g2p.toEspeakIpa("'links'"))
+    }
 }
