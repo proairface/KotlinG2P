@@ -47,12 +47,45 @@ object EspeakIpa {
         "IS", "IT",
     )
 
-    fun transcribe(pronunciations: List<WordPronunciation>): String =
-        pronunciations.joinToString(" ") { pronunciation ->
-            transcribeWord(pronunciation.phonemes, destress = pronunciation.word in UNSTRESSED_FUNCTION_WORDS)
-        }
+    /**
+     * [accent] chooses American (the default, what CMUdict records) or British symbols, see
+     * [Accent]. [nextClauseStartsWithVowel] is for the British linking r across a clause's last
+     * word; within a clause the next word is known.
+     */
+    fun transcribe(
+        pronunciations: List<WordPronunciation>,
+        accent: Accent = Accent.AMERICAN,
+        nextClauseStartsWithVowel: Boolean = false,
+    ): String =
+        pronunciations.mapIndexed { index, pronunciation ->
+            val nextFirst = pronunciations.getOrNull(index + 1)?.phonemes?.firstOrNull()
+            val nextStartsWithVowel = if (nextFirst != null) BritishEnglish.isVowel(nextFirst) else nextClauseStartsWithVowel
+            WEAK_FORMS[pronunciation.word]?.let { return@mapIndexed it.form(accent, nextStartsWithVowel) }
+            transcribeWord(
+                pronunciation.word,
+                pronunciation.phonemes,
+                destress = pronunciation.word in UNSTRESSED_FUNCTION_WORDS,
+                accent = accent,
+                nextWordStartsWithVowel = nextStartsWithVowel,
+            )
+        }.joinToString(" ")
 
-    private fun transcribeWord(phonemes: List<Phoneme>, destress: Boolean): String {
+    private fun transcribeWord(
+        word: String,
+        phonemes: List<Phoneme>,
+        destress: Boolean,
+        accent: Accent = Accent.AMERICAN,
+        nextWordStartsWithVowel: Boolean = false,
+    ): String {
+        if (accent == Accent.BRITISH) {
+            // No flapped t in RP ("water" `wˈɔːtɐ`), so the flapping below does not apply.
+            val symbols = BritishEnglish.symbols(word, phonemes, nextWordStartsWithVowel).toMutableList()
+            reduceI(word, phonemes, symbols, "ɪ")
+            return phonemes.indices.joinToString("") { index ->
+                if (symbols[index].isEmpty()) return@joinToString ""
+                stressMark(phonemes[index], destress) + symbols[index]
+            }
+        }
         val symbols = phonemes.mapIndexed { index, phoneme ->
             ArpabetToIpa.toIpa(phoneme, isWordInitial = index == 0)
         }.toMutableList()
@@ -67,14 +100,85 @@ object EspeakIpa {
                 (next.stress ?: 0) == 0
             if (prevIsVowel && nextIsUnstressedVowel) symbols[i] = "ɾ"
         }
+        reduceI(word, phonemes, symbols, "ᵻ")
 
-        return phonemes.indices.joinToString("") { index ->
-            val marker = if (destress) "" else when (phonemes[index].stress) {
-                1 -> "ˈ"
-                2 -> "ˌ"
-                else -> ""
-            }
-            marker + symbols[index]
+        return phonemes.indices.joinToString("") { index -> stressMark(phonemes[index], destress) + symbols[index] }
+    }
+
+    /**
+     * The reduced vowel espeak writes in an inflection or a weak prefix: American `ᵻ`, British
+     * `ɪ` ("reaches" `ɹˈiːtʃᵻz`/`ɹˈiːtʃɪz`, "recorded" `ɹᵻkˈɔːɹdᵻd`, "deliver" `dᵻlˈɪvɚ`). The
+     * American voices were trained on `ᵻ` 140 times over the Detour sentences, and this library
+     * never wrote it.
+     */
+    private fun reduceI(word: String, phonemes: List<Phoneme>, symbols: MutableList<String>, reduced: String) {
+        val last = phonemes.lastIndex
+        // "-es" after a sibilant, "-ed" after t or d.
+        if (last >= 2) {
+            val vowel = phonemes[last - 1]
+            val unstressed = (vowel.stress ?: 0) == 0 && vowel.base in setOf("AH", "IH")
+            val before = phonemes[last - 2].base
+            val es = phonemes[last].base == "Z" && before in setOf("S", "Z", "SH", "ZH", "CH", "JH")
+            val ed = phonemes[last].base == "D" && before in setOf("T", "D")
+            if (unstressed && (es || ed)) symbols[last - 1] = reduced
+        }
+        // "de-", "re-", "be-" before the stress.
+        if (phonemes.size >= 3 && Regex("^(DE|RE|BE)").containsMatchIn(word) &&
+            phonemes[0].base in setOf("D", "R", "B")
+        ) {
+            val vowel = phonemes[1]
+            if ((vowel.stress ?: 0) == 0 && vowel.base in setOf("AH", "IH", "IY")) symbols[1] = reduced
         }
     }
+
+    /**
+     * espeak's weak forms for the commonest small words, which is what every Piper voice heard
+     * for them in running speech ("go to the car" `ɡˌoʊ tə ðə kˈɑːɹ`, "go to an end"
+     * `ɡˌoʊ tʊ ɐn ˈɛnd`, "this is your car" `ðɪs ɪz jʊɹ`, British `jɔː`). CMUdict only has their
+     * citation forms, so "your" came out `jˈɔːɹ` and "and" `ɐnd`. Read off espeak-ng's own output
+     * for both accents (comparison only).
+     */
+    private class WeakForm(
+        val american: String,
+        val british: String,
+        val americanBeforeVowel: String = american,
+        val britishBeforeVowel: String = british,
+    ) {
+        fun form(accent: Accent, nextStartsWithVowel: Boolean): String = when (accent) {
+            Accent.AMERICAN -> if (nextStartsWithVowel) americanBeforeVowel else american
+            Accent.BRITISH -> if (nextStartsWithVowel) britishBeforeVowel else british
+        }
+    }
+
+    private val WEAK_FORMS: Map<String, WeakForm> = mapOf(
+        "A" to WeakForm("ɐ", "ɐ"),
+        "AN" to WeakForm("ɐn", "ɐn"),
+        "THE" to WeakForm("ðə", "ðə", "ðɪ", "ðɪ"),
+        "AND" to WeakForm("ænd", "ænd"),
+        "TO" to WeakForm("tə", "tə", "tʊ", "tʊ"),
+        "OF" to WeakForm("ʌv", "ɒv"),
+        "FROM" to WeakForm("fɹʌm", "fɹɒm"),
+        "FOR" to WeakForm("fɔːɹ", "fɔː", britishBeforeVowel = "fɔːɹ"),
+        "OR" to WeakForm("ɔːɹ", "ɔː", britishBeforeVowel = "ɔːɹ"),
+        "ON" to WeakForm("ɔn", "ɒn"),
+        "AT" to WeakForm("æt", "æt"),
+        "IS" to WeakForm("ɪz", "ɪz"),
+        "IT" to WeakForm("ɪt", "ɪt"),
+        "THIS" to WeakForm("ðɪs", "ðɪs"),
+        "YOU" to WeakForm("juː", "juː"),
+        "YOUR" to WeakForm("jʊɹ", "jɔː", britishBeforeVowel = "jɔːɹ"),
+        "ARE" to WeakForm("ɑːɹ", "ɑː", britishBeforeVowel = "ɑːɹ"),
+        "WAS" to WeakForm("wʌz", "wɒz"),
+        "WILL" to WeakForm("wɪl", "wɪl"),
+        "BE" to WeakForm("biː", "biː"),
+        "HAVE" to WeakForm("hɐv", "hɐv"),
+        "BEEN" to WeakForm("bɪn", "bɪn"),
+    )
+
+    private fun stressMark(phoneme: Phoneme, destress: Boolean): String =
+        if (destress) "" else when (phoneme.stress) {
+            1 -> "ˈ"
+            2 -> "ˌ"
+            else -> ""
+        }
 }
