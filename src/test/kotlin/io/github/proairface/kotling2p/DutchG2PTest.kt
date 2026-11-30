@@ -181,4 +181,26 @@ class DutchG2PTest {
         assertEquals(g2p.toEspeakIpa("noord holland"), g2p.toEspeakIpa("Noord-Holland"))
         assertEquals(g2p.toEspeakIpa("links"), g2p.toEspeakIpa("'links'"))
     }
+
+    @Test
+    fun `auxiliaries and pronouns lose their stress mid-sentence`() {
+        // Measured against espeak-ng over Detour's Dutch sentences: espeak never stresses these
+        // inside a clause, and stressing each one made a long instruction sound like a list.
+        val ipa = g2p.toEspeakIpa("dit is de laatste stop die je hebt")
+        listOf("dˈɪt", "ˈɪs", "dˈi ", "hˈɛpt").forEach { assertFalse(it in ipa, "$it in $ipa") }
+    }
+
+    @Test
+    fun `niet keeps its stress right before a pause`() {
+        assertTrue("nˈit." in g2p.toEspeakIpa("dat werkt nu niet."))
+        assertFalse("nˈit" in g2p.toEspeakIpa("dat werkt niet goed"))
+    }
+
+    @Test
+    fun `every content word gets a stressed syllable even when the model predicts none`() {
+        // The model returned these with no stress anywhere; espeak stresses the root vowel.
+        assertEquals("vərsxˈɛɪnt", g2p.toEspeakIpa("verschijnt"))
+        assertEquals("ɣəsprˈoːkən", g2p.toEspeakIpa("gesproken"))
+        assertEquals("vərtrˈɛkən", g2p.toEspeakIpa("vertrekken"))
+    }
 }

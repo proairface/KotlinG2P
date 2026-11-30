@@ -49,6 +49,12 @@ package io.github.proairface.kotling2p
  *   cue like a sentence end. Before this, digits vanished from the spoken sentence and every
  *   clause ran into the next; confirmed by Whisper transcribing synthesized audio before and
  *   after ("Over meter links af" became "Over 300 meter linksaf").
+ * - The function-word list was measured against espeak-ng over 269 real Detour sentences
+ *   (comparison only): auxiliaries, pronouns and a few adverbs ("is", "wordt", "die", "niet")
+ *   lose their stress inside a clause, "niet" and a few prepositions keep it right before a
+ *   pause, and "over", "af" and "langs" keep theirs. Word-level stress placement went from 85%
+ *   to 99% agreement with espeak on a separate set of 18 sentences. Also fixed on the way: the
+ *   model sometimes predicted no stress at all ("vertrekken"), now caught by [ensureStress].
  * - The offglide symbols in the WikiPron-derived phoneme inventory (`i̯`, `u̯`, `y̯`) use a
  *   different Unicode encoding (a combining diacritic) than what actual espeak-trained Piper
  *   voices expect (plain `ɪ`, `ʊ`, `y`) — this was silently corrupting diphthongs in words like
@@ -100,12 +106,19 @@ class DutchG2P(
      */
     fun toEspeakIpa(text: String): String {
         val out = StringBuilder()
-        for (token in TOKEN.findAll(text.lowercase())) {
+        val tokens = TOKEN.findAll(text.lowercase()).toList()
+        tokens.forEachIndexed { index, token ->
             val (number, suffix, word, punctuation) = token.destructured
             when {
                 punctuation.isNotEmpty() -> if (out.isNotEmpty()) out.append(punctuation)
                 number.isNotEmpty() -> DutchNumbers.spell(number, suffix).forEach { appendWord(out, DutchNumbers.render(it)) }
-                else -> word.trim('\'', '’').takeIf { it.isNotEmpty() }?.let { appendWord(out, transcribeWord(it)) }
+                else -> word.trim('\'', '’').takeIf { it.isNotEmpty() }?.let {
+                    // A few function words keep their stress as the last word before a pause:
+                    // espeak says "werkt nu nˈit." and "stel je in Android ˈɪn.", but "bij u." and
+                    // "zodra het kan." stay unstressed.
+                    val clauseFinal = tokens.getOrNull(index + 1)?.groupValues?.get(4)?.isNotEmpty() ?: true
+                    appendWord(out, transcribeWord(it, clauseFinal))
+                }
             }
         }
         return fixDiphthongNucleus(out.toString())
@@ -117,8 +130,8 @@ class DutchG2P(
         out.append(ipa)
     }
 
-    private fun transcribeWord(word: String): String {
-        val destress = word in UNSTRESSED_FUNCTION_WORDS
+    private fun transcribeWord(word: String, clauseFinal: Boolean = false): String {
+        val destress = word in UNSTRESSED_FUNCTION_WORDS && !(clauseFinal && word in STRESSED_BEFORE_PAUSE)
         val symbols = KNOWN_WORDS[word] ?: transcribeCompoundAware(word)
         return render(if (destress) symbols.map { (ipa, _) -> ipa to 0 } else symbols)
     }
@@ -147,18 +160,38 @@ class DutchG2P(
         val segmentation = DutchCompoundSegmenter.segment(word, compoundDictionary)
         if (segmentation.constituents.size < 2) return predictOrOverride(word)
 
-        return segmentation.constituents.mapIndexed { index, constituent ->
-            val symbols = predictOrOverride(constituent)
-            if (index == segmentation.primaryStressIndex) symbols else symbols.map { (ipa, _) -> ipa to 0 }
+        val parts = segmentation.constituents.map(::predictOrOverride)
+        // A constituent with nothing to stress ("ver", "ge", "be": only a schwa) can't carry the
+        // word's stress, so it passes to the next one. Without this, "vertrekken" split as
+        // ver+trekken came out with no stressed syllable at all.
+        val primary = (segmentation.primaryStressIndex until parts.size)
+            .firstOrNull { i -> parts[i].any { (_, stress) -> stress == 1 } }
+            ?: segmentation.primaryStressIndex
+        return parts.mapIndexed { index, symbols ->
+            if (index == primary) symbols else symbols.map { (ipa, _) -> ipa to 0 }
         }.flatten()
     }
 
     private fun predictOrOverride(constituent: String): List<Pair<String, Int>> =
-        NAME_STRESS_OVERRIDES[constituent] ?: model.predict(constituent).map { phoneme ->
+        NAME_STRESS_OVERRIDES[constituent] ?: ensureStress(model.predict(constituent).map { phoneme ->
             val ipa = tokenToIpa[phoneme.base]
                 ?: error("unknown token '${phoneme.base}' for constituent '$constituent' — the model and phoneme map are out of sync")
             ipa to (phoneme.stress ?: 0)
-        }
+        })
+
+    /**
+     * The model now and then predicts no stress anywhere in a word: "vertrekken", "verschijnt",
+     * "gesproken" all came out flat, which espeak (and any Dutch speaker) never does. Such a word
+     * gets the same rule its training labels were made with (`prepare_corpus.py`, point 4):
+     * primary stress on the first vowel that isn't a schwa. A word with only schwas ("ver",
+     * "ge") stays unstressed, which is what lets a compound pass its stress on.
+     */
+    private fun ensureStress(symbols: List<Pair<String, Int>>): List<Pair<String, Int>> {
+        if (symbols.any { (_, stress) -> stress == 1 }) return symbols
+        val first = symbols.indexOfFirst { (ipa, _) -> ipa.any { it in FULL_VOWELS } }
+        if (first < 0) return symbols
+        return symbols.mapIndexed { i, (ipa, stress) -> ipa to if (i == first) 1 else stress }
+    }
 
     // WikiPron's "ɑu̯" diphthong (koud, rauw, nou...) uses a different NUCLEUS vowel than what
     // espeak/Piper actually use for the same sound (ʌʊ, confirmed against real espeak output for
@@ -174,6 +207,8 @@ class DutchG2P(
          * alternative comes first so "1.234" and "12,5" are not cut at their separator.
          */
         private val TOKEN = Regex("""(${DutchNumbers.TOKEN.pattern})(\p{L}*)|([\p{L}'’]+)|([,:;.!?])""")
+
+        private const val FULL_VOWELS = "aeiouyɛɪɔʏœɑøʌ"
 
         private const val MODEL_RESOURCE_PATH = "lts/dutch-model.bin"
         private const val PHONEME_MAP_RESOURCE_PATH = "lts/dutch-phoneme-map.tsv"
@@ -271,10 +306,19 @@ class DutchG2P(
          */
         internal val UNSTRESSED_FUNCTION_WORDS: Set<String> = setOf(
             "een", "het", "de",
-            "aan", "af", "bij", "in", "op", "om", "over", "naar", "van", "voor", "met", "door", "uit", "langs", "tot",
+            "aan", "bij", "in", "op", "om", "naar", "van", "voor", "met", "door", "uit", "tot", "na",
             "en", "of", "maar", "want", "dat", "als",
-            "je", "ze", "we", "me",
+            "je", "ze", "we", "me", "u", "uw", "ik", "hij", "zich",
             "te",
+            // Measured against espeak-ng over Detour's own Dutch sentences (269 of them, for
+            // comparison only): espeak never stresses these mid-sentence, and stressing every one
+            // is what made a long instruction sound like a list of separate words.
+            "die", "deze", "dit", "wat",
+            "is", "zijn", "ben", "bent", "wordt", "worden", "heeft", "hebt", "hebben", "kan", "kunt", "kon",
+            "niet", "niets", "ook", "zo", "dus",
         )
+
+        /** The [UNSTRESSED_FUNCTION_WORDS] that espeak does stress as the last word of a clause. */
+        private val STRESSED_BEFORE_PAUSE: Set<String> = setOf("niet", "in", "op", "aan", "uit", "door", "om", "bij")
     }
 }
