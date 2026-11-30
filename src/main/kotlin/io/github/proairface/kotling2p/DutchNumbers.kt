@@ -40,7 +40,7 @@ internal object DutchNumbers {
     private val ORDINAL_SUFFIX = Regex("""^(ste|de|e)$""")
 
     private val UNITS = listOf(
-        "nʏl", "eːn", "tʋeː", "dri", "vir", "vɛɪf", "zɛs", "zeːvən", "ɑxt", "neːɣən",
+        "nɵl", "eːn", "tʋeː", "dri", "vir", "vɛɪf", "zɛs", "zeːvən", "ɑxt", "neːɣən",
         "tin", "ɛlf", "tʋaːlf", "dɛrtin", "veːrtin", "vɛɪftin", "zɛstin", "zeːvəntin", "ɑxtin", "neːɣəntin",
     )
     private val TENS = listOf(
@@ -150,7 +150,7 @@ internal object DutchNumbers {
         return result
     }
 
-    private const val VOWEL_STARTS = "aeiouyɛɪɔʏəœɑ"
+    private const val VOWEL_STARTS = "aeiouyɛɪɔʏɵəœɑ"
 
     private fun stressed(words: List<List<Pair<String, Boolean>>>): List<Word> {
         var first = true
@@ -192,6 +192,6 @@ internal object DutchNumbers {
         "eːn" to "eːrstə", "tʋeː" to "tʋeːdə", "dri" to "dɛrdə", "vir" to "virdə",
         "vɛɪf" to "vɛɪfdə", "zɛs" to "zɛzdə", "zeːvən" to "zeːvəndə", "ɑxt" to "ɑxtstə",
         "neːɣən" to "neːɣəndə", "tin" to "tində", "ɛlf" to "ɛlfdə", "tʋaːlf" to "tʋaːlfdə",
-        "nʏl" to "nʏlstə",
+        "nɵl" to "nɵlstə",
     )
 }

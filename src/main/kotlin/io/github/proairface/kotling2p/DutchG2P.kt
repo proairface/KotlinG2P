@@ -199,6 +199,9 @@ class DutchG2P(
     // needs its own substring fix rather than a phoneme-map remap (ɑ is correct on its own
     // everywhere else, e.g. "kat").
     private fun fixDiphthongNucleus(ipa: String): String = ipa.replace("ɑʊ", "ʌʊ")
+        // "nieuwe", "uw", "waarschuwen": espeak (what the voices were trained on) writes the w
+        // after i or y as a plain w, never as ʋ or the ʊ offglide WikiPron uses.
+        .replace(Regex("([iy]ː?)[ʋʊ]"), "$1w")
 
     companion object {
         /**
@@ -208,7 +211,7 @@ class DutchG2P(
          */
         private val TOKEN = Regex("""(${DutchNumbers.TOKEN.pattern})(\p{L}*)|([\p{L}'’]+)|([,:;.!?])""")
 
-        private const val FULL_VOWELS = "aeiouyɛɪɔʏœɑøʌ"
+        private const val FULL_VOWELS = "aeiouyɛɪɔʏɵœɑøʌ"
 
         private const val MODEL_RESOURCE_PATH = "lts/dutch-model.bin"
         private const val PHONEME_MAP_RESOURCE_PATH = "lts/dutch-phoneme-map.tsv"

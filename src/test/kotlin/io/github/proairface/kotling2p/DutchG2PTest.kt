@@ -167,7 +167,7 @@ class DutchG2PTest {
     @Test
     fun `decimal comma and phone-style leading zeros`() {
         assertEquals("tʋˈaːlf kˌɔmaː vˌɛɪf", g2p.toEspeakIpa("12,5"))
-        assertEquals("nˈʏl zˌɛs", g2p.toEspeakIpa("06"))
+        assertEquals("nˈɵl zˌɛs", g2p.toEspeakIpa("06"))
     }
 
     @Test
@@ -202,5 +202,19 @@ class DutchG2PTest {
         assertEquals("vərsxˈɛɪnt", g2p.toEspeakIpa("verschijnt"))
         assertEquals("ɣəsprˈoːkən", g2p.toEspeakIpa("gesproken"))
         assertEquals("vərtrˈɛkən", g2p.toEspeakIpa("vertrekken"))
+    }
+
+    @Test
+    fun `short u is the vowel the voices were trained on`() {
+        // espeak-ng writes the u of "punt", "dus", "bus" as ɵ and never uses ʏ, so a Piper voice
+        // has hardly seen ʏ and all but swallows it: the owner heard "afhaalpunt" lose its u.
+        assertEquals("pˈɵnt", g2p.toEspeakIpa("punt"))
+        assertFalse('ʏ' in g2p.toEspeakIpa("het eindpunt van de route is dus de bus"))
+    }
+
+    @Test
+    fun `w after i or y is a plain w`() {
+        assertEquals("nˈiwə", g2p.toEspeakIpa("nieuwe"))
+        assertTrue("yw" in g2p.toEspeakIpa("waarschuwen"))
     }
 }
