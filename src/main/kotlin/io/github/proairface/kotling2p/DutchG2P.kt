@@ -132,8 +132,8 @@ class DutchG2P(
 
     private fun transcribeWord(word: String, clauseFinal: Boolean = false): String {
         val destress = word in UNSTRESSED_FUNCTION_WORDS && !(clauseFinal && word in STRESSED_BEFORE_PAUSE)
-        val symbols = KNOWN_WORDS[word] ?: transcribeCompoundAware(word)
-        return render(if (destress) symbols.map { (ipa, _) -> ipa to 0 } else symbols)
+        val symbols = KNOWN_WORDS[word] ?: DutchStressRules.apply(word, transcribeCompoundAware(word))
+        return DutchStressRules.espeakSounds(word, render(if (destress) symbols.map { (ipa, _) -> ipa to 0 } else symbols))
     }
 
     private fun render(symbols: List<Pair<String, Int>>): String =
@@ -173,7 +173,9 @@ class DutchG2P(
     }
 
     private fun predictOrOverride(constituent: String): List<Pair<String, Int>> =
-        NAME_STRESS_OVERRIDES[constituent] ?: ensureStress(model.predict(constituent).map { phoneme ->
+        // Inside a compound "een" is the number ("eenrichtingsweg" `ˈeːnrɪxtɪŋsʋɛx`), never the article.
+        (if (constituent == "een") listOf("eː" to 1, "n" to 0) else null)
+            ?: NAME_STRESS_OVERRIDES[constituent] ?: ensureStress(model.predict(constituent).map { phoneme ->
             val ipa = tokenToIpa[phoneme.base]
                 ?: error("unknown token '${phoneme.base}' for constituent '$constituent' — the model and phoneme map are out of sync")
             ipa to (phoneme.stress ?: 0)
@@ -253,6 +255,7 @@ class DutchG2P(
          */
         internal val KNOWN_WORDS: Map<String, List<Pair<String, Int>>> = mapOf(
             "een" to listOf("ə" to 0, "n" to 0),                     // the article, not the number (/eːn/)
+            "en" to listOf("ɛ" to 0, "n" to 0),                      // espeak's weak form; the model gave `ən`
             "het" to listOf("h" to 0, "ə" to 0, "t" to 0),           // the normal weak form
             "er" to listOf("ə" to 0, "r" to 0),                      // the normal weak form
             "twaalf" to listOf("t" to 0, "ʋ" to 0, "aː" to 1, "l" to 0, "f" to 0),
