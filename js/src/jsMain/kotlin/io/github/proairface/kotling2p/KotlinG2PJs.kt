@@ -26,8 +26,9 @@ fun provideResource(path: String, bytes: Int8Array) {
 
 /** [G2P.toEspeakIpa]: English text to the espeak-style IPA a Piper voice was trained on. */
 @JsExport
-class EnglishPhonemizer {
-    private val g2p = G2P()
+class EnglishPhonemizer(british: Boolean = false) {
+    // A plain flag rather than the Accent enum: an exported constructor takes JS primitives.
+    private val g2p = G2P(accent = if (british) Accent.BRITISH else Accent.AMERICAN)
     fun toEspeakIpa(text: String): String = g2p.toEspeakIpa(text)
 }
 

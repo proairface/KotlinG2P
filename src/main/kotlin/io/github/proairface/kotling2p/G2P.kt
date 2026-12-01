@@ -15,6 +15,8 @@ package io.github.proairface.kotling2p
 class G2P(
     private val dictionary: CmuDict = CmuDict.loadBundled(),
     private val letterToSound: LtsModel = LtsModel.loadBundled(),
+    /** American by default; [Accent.BRITISH] for a voice trained on British English. */
+    private val accent: Accent = Accent.AMERICAN,
 ) {
 
     fun toPhonemes(text: String): List<WordPronunciation> =
@@ -39,8 +41,9 @@ class G2P(
     fun toEspeakIpa(text: String): String {
         val clauses = CLAUSE_PUNCTUATION.split(text).map { it.trim() }.filter { it.isNotEmpty() }
         val marks = CLAUSE_PUNCTUATION.findAll(text).map { it.value }.toList()
+        // No linking r across a clause mark: espeak writes "hˈiə, nˌiəɹ ɐ" (here, near a).
         return clauses.mapIndexed { index, clause ->
-            EspeakIpa.transcribe(toPhonemes(clause)) + (marks.getOrNull(index) ?: "")
+            EspeakIpa.transcribe(toPhonemes(clause), accent) + (marks.getOrNull(index) ?: "")
         }.joinToString(" ")
     }
 
