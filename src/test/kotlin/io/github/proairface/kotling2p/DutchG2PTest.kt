@@ -217,4 +217,35 @@ class DutchG2PTest {
         assertEquals("nˈiwə", g2p.toEspeakIpa("nieuwe"))
         assertTrue("yw" in g2p.toEspeakIpa("waarschuwen"))
     }
+
+    @Test
+    fun `borrowed words stress their suffix`() {
+        // Each read off espeak-ng's output, what the Dutch Piper voices were trained on.
+        assertTrue("ˈaːl" in g2p.toEspeakIpa("kanaal"))
+        assertTrue("ˈoːn" in g2p.toEspeakIpa("telefoon"))
+        assertTrue("ˈɛt" in g2p.toEspeakIpa("pakket"))
+        assertTrue("ˈaːtsi" in g2p.toEspeakIpa("locatie"))
+        assertTrue("ˈif" in g2p.toEspeakIpa("actief"))
+    }
+
+    @Test
+    fun `adverbs stressed on their last syllable`() {
+        assertTrue(g2p.toEspeakIpa("zodat").endsWith("ˈɑt"))
+        assertTrue(g2p.toEspeakIpa("vanaf").endsWith("ˈɑf"))
+    }
+
+    @Test
+    fun `espeak's sound patterns at the joins`() {
+        // Not copied from espeak: its "-sgracht" `sxr` and "-engracht" `əŋr` made Whisper hear
+        // "keizesgacht" and "herenracht" in synthesized audio.
+        assertTrue("sɣr" in g2p.toEspeakIpa("keizersgracht"))
+        assertTrue("ɪːr" in g2p.toEspeakIpa("keer"))
+        assertEquals("ɛn", g2p.toEspeakIpa("en"))
+        assertFalse("xə" in g2p.toEspeakIpa("gevonden"))
+    }
+
+    @Test
+    fun `een inside a compound is the number`() {
+        assertTrue(g2p.toEspeakIpa("eenrichtingsweg").startsWith("ˈeːn"))
+    }
 }
