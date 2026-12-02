@@ -100,6 +100,11 @@ object EspeakIpa {
                 (next.stress ?: 0) == 0
             if (prevIsVowel && nextIsUnstressedVowel) symbols[i] = "ɾ"
         }
+        // ER before a vowel keeps its r in American too: "arrived" `ɚɹˈaɪvd`, "around" `ɚɹˈaʊnd`
+        // (espeak). CMUdict writes no separate R after the ER there.
+        for (i in phonemes.indices) {
+            if (phonemes[i].base == "ER" && phonemes.getOrNull(i + 1)?.base in flappableVowels) symbols[i] += "ɹ"
+        }
         reduceI(word, phonemes, symbols, "ᵻ")
 
         return phonemes.indices.joinToString("") { index -> stressMark(phonemes[index], destress) + symbols[index] }

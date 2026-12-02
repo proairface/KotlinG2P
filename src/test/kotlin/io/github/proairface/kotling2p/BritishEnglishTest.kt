@@ -58,4 +58,14 @@ class BritishEnglishTest {
         assertEquals(Accent.AMERICAN, Accent.forEspeakVoice("en-us"))
         assertEquals(Accent.AMERICAN, Accent.forEspeakVoice(null))
     }
+
+    @Test
+    fun `the r after ER is said before a vowel`() {
+        // "arrived" is ER0 AY1 V D in CMUdict, with no separate R. The British voices heard
+        // "uh-aived" and said "hived" until the r was written, as espeak writes it.
+        assertEquals("ɐɹˈaɪvd", british.toEspeakIpa("arrived"))
+        assertEquals("ɐɹˈaʊnd", british.toEspeakIpa("around"))
+        assertEquals("ɚɹˈaɪvd", american.toEspeakIpa("arrived"))
+        assertEquals("wˈɔːtɐ", british.toEspeakIpa("water"))
+    }
 }
