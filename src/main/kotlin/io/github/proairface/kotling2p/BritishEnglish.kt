@@ -69,7 +69,15 @@ internal object BritishEnglish {
                     i == 0 -> "ɐ"
                     else -> "ə"
                 }
-                "ER" -> if (stressed) "ɜː" else if (i == phonemes.lastIndex || next?.let { !isVowel(it) } == true) "ɐ" else "ə"
+                // ER before a vowel keeps its r, as espeak writes it: "arrived" `ɐɹˈaɪvd`, "around"
+                // `ɐɹˈaʊnd`. CMUdict has no separate R there ("arrived" is ER0 AY1 V D), and
+                // without one the British voices heard "uh-aived" and said "hived".
+                "ER" -> when {
+                    next != null && isVowel(next) -> if (stressed) "ɜːɹ" else if (i == 0) "ɐɹ" else "əɹ"
+                    stressed -> "ɜː"
+                    i == phonemes.lastIndex || next?.let { !isVowel(it) } == true -> "ɐ"
+                    else -> "ə"
+                }
                 "OW" -> "əʊ"
                 "AY" -> if (next?.base == "ER") "aɪ" else "aɪ"
                 "AW" -> "aʊ"
