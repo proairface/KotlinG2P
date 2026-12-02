@@ -70,7 +70,7 @@ class DutchG2PTest {
         // "kerkstraat" = kerk + straat: primary stress belongs on "kerk", and "straat" should
         // carry none -- without the segmenter, the old default (first non-schwa vowel of the
         // whole unsplit word) got this right by accident; this exercises the real split.
-        assertEquals("kˈɛrkstraːt", g2p.toEspeakIpa("kerkstraat"))
+        assertEquals("kˈɛrkstrˌaːt", g2p.toEspeakIpa("kerkstraat"))
     }
 
     @Test
@@ -78,8 +78,8 @@ class DutchG2PTest {
         // "juliana" needs a hand-verified override ([DutchG2P.NAME_STRESS_OVERRIDES]) since the
         // default heuristic gets its internal stress wrong; the same override must apply no
         // matter which street/place suffix follows it, and the suffix itself stays unstressed.
-        assertEquals("jˌyliˈaːnaːlaːn", g2p.toEspeakIpa("julianalaan"))
-        assertEquals("jˌyliˈaːnaːplɛɪn", g2p.toEspeakIpa("julianaplein"))
+        assertEquals("jˌyliˈaːnaːlˌaːn", g2p.toEspeakIpa("julianalaan"))
+        assertEquals("jˌyliˈaːnaːplˌɛɪn", g2p.toEspeakIpa("julianaplein"))
     }
 
     @Test
@@ -90,7 +90,7 @@ class DutchG2PTest {
         // /ˈbeː.aː.trɪks/ -- stress on the FIRST syllable, with two full vowels, not one reduced
         // to schwa. espeak-ng's rule-based Dutch G2P mishandled this specific (Latinate) name.
         assertEquals("bˈeːaːtrɪks", g2p.toEspeakIpa("beatrix"))
-        assertEquals("bˈeːaːtrɪksplɛɪn", g2p.toEspeakIpa("beatrixplein"))
+        assertEquals("bˈeːaːtrɪksplˌɛɪn", g2p.toEspeakIpa("beatrixplein"))
     }
 
     @Test
@@ -102,7 +102,7 @@ class DutchG2PTest {
         // per ANS 1.6.5.1 (11a), place names ending in -veen (like -dam/-meer/-waard) are always
         // stressed on the second part, confirmed against real Wiktionary IPA for Amsterdam/
         // Rotterdam.
-        assertEquals("ɑmstɛlvˈeːn", g2p.toEspeakIpa("amstelveen"))
+        assertEquals("ˌɑmstɛlvˈeːn", g2p.toEspeakIpa("amstelveen"))
     }
 
     @Test
@@ -111,8 +111,8 @@ class DutchG2PTest {
         // /ˌɑm.stərˈdɑm/, Rotterdam /ˌrɔ.tərˈdɑm/ -- both stress the final syllable. "amster" and
         // "rotter" aren't real standalone Dutch words, but the suffix match alone drives the
         // split (same as any other PLACE_SUFFIXES case), so that's not required.
-        assertEquals("ɑmstərdˈɑm", g2p.toEspeakIpa("amsterdam"))
-        assertEquals("rɔtərdˈɑm", g2p.toEspeakIpa("rotterdam"))
+        assertEquals("ˌɑmstərdˈɑm", g2p.toEspeakIpa("amsterdam"))
+        assertEquals("rˌɔtərdˈɑm", g2p.toEspeakIpa("rotterdam"))
     }
 
     @Test
@@ -247,5 +247,36 @@ class DutchG2PTest {
     @Test
     fun `een inside a compound is the number`() {
         assertTrue(g2p.toEspeakIpa("eenrichtingsweg").startsWith("ˈeːn"))
+    }
+
+    @Test
+    fun `a compound listed as one headword still gets its parts' own stress`() {
+        // The owner heard all three with the stress on the wrong syllable: OpenTaal lists each
+        // as one word, so they were never split, and the suffix rules never saw the first part.
+        assertEquals("dˌɪstribˈytsisˌɛntrɵm", g2p.toEspeakIpa("distributiecentrum"))
+        assertEquals("tˌeːləfˈoːnˌɵmər", g2p.toEspeakIpa("telefoonnummer"))
+        assertEquals("hˈɑntˌeːkənɪŋ", g2p.toEspeakIpa("handtekening"))
+    }
+
+    @Test
+    fun `a headword that is a stem plus a suffix is not split`() {
+        // Each of these is two real OpenTaal words, but the second is a suffix here.
+        assertFalse("ˌ" in g2p.toEspeakIpa("mogelijk"))
+        assertFalse("ˌ" in g2p.toEspeakIpa("verschillende"))
+        assertFalse("ˌ" in g2p.toEspeakIpa("snelheden"))
+        assertTrue(g2p.toEspeakIpa("helemaal").endsWith("ˈaːl"))
+        assertTrue(g2p.toEspeakIpa("parkeert").contains("ˈɪːrt"))
+    }
+
+    @Test
+    fun `a compound gets secondary stress on its later part`() {
+        assertEquals("ˈɑxtərkˌɑnt", g2p.toEspeakIpa("achterkant"))
+        assertEquals("kˈɛrkstrˌaːt", g2p.toEspeakIpa("kerkstraat"))
+    }
+
+    @Test
+    fun `a consonant on both sides of a join is said once`() {
+        assertFalse("tt" in g2p.toEspeakIpa("handtekening"))
+        assertFalse("nn" in g2p.toEspeakIpa("telefoonnummer"))
     }
 }
