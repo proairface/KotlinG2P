@@ -24,8 +24,8 @@ package io.github.proairface.kotling2p
  *    "cent"+"rum" (both real words, wrong split): the whole, unsplit word already wins there as a
  *    single real piece.
  *
- * Deliberately NOT attempted: general secondary stress on trailing constituents. See
- * [DutchG2P]'s class doc for why.
+ * A compound OpenTaal lists as a single headword is also tried as two parts, under stricter
+ * checks: see [headwordSplit].
  */
 internal object DutchCompoundSegmenter {
     private const val MIN_WORD_LEN = 3
@@ -81,7 +81,7 @@ internal object DutchCompoundSegmenter {
     }
 
     private fun genericConstituents(word: String, dictionary: Set<String>): List<String> {
-        val split = dpSplit(word, dictionary) ?: return listOf(word)
+        val split = dpSplit(word, dictionary) ?: headwordSplit(word, dictionary) ?: return listOf(word)
         val out = mutableListOf<String>()
         for ((piece, isReal) in split) {
             if (isReal) {
@@ -92,6 +92,54 @@ internal object DutchCompoundSegmenter {
         }
         return out
     }
+
+    /**
+     * A compound that OpenTaal lists as one headword ("distributiecentrum", "handtekening",
+     * "telefoonnummer") never gets split by [dpSplit], because the whole word already wins as a
+     * single real piece. Left whole, it goes to the letter-to-sound model as one long word, which
+     * put the stress on "dis" in "distributiecentrum" and on "te" in "telefoonnummer", and the
+     * per-part stress rules in [DutchStressRules] never saw "distributie" or "telefoon" on their
+     * own. The owner heard both as wrong stress.
+     *
+     * So a headword is also tried as exactly two real words, optionally joined by a linker, each
+     * at least [HEADWORD_PART_MIN] letters long. The stricter length keeps out the splits that
+     * are real words but not the word's structure ("centrum" as "cent" + "rum"), and three more
+     * checks keep out what is really a stem plus a suffix, each one found splitting a real word
+     * wrongly in Detour's own sentences:
+     * - the second part starts with a consonant: "park" + "eert", "volg" + "ende", "richt" +
+     *   "ingen", "mark" + "ering" are all real OpenTaal words, but suffixes here;
+     * - the second part is at least five letters, so not "maal" ("hele" + "maal") or "doet";
+     * - the second part is not "-lijk" or one of [SUFFIX_LIKE_PARTS];
+     * - a short first part is not a prefix plus a letter or two ("gesp" + "roken", "bete" + "kenen").
+     */
+    private fun headwordSplit(word: String, dictionary: Set<String>): List<Piece>? {
+        if (word !in dictionary) return null
+        for (i in HEADWORD_PART_MIN..word.length - HEADWORD_PART_MIN) {
+            val first = word.substring(0, i)
+            if (first !in dictionary || first.length <= 5 && PREFIXES.any { first.startsWith(it) }) continue
+            val rest = word.substring(i)
+            if (isHeadwordPart(rest, dictionary)) return listOf(Piece(first, true), Piece(rest, true))
+            for (linker in LINKERS) {
+                if (!rest.startsWith(linker)) continue
+                val second = rest.substring(linker.length)
+                if (isHeadwordPart(second, dictionary)) {
+                    return listOf(Piece(first, true), Piece(linker, false), Piece(second, true))
+                }
+            }
+        }
+        return null
+    }
+
+    private fun isHeadwordPart(part: String, dictionary: Set<String>): Boolean =
+        part.length >= HEADWORD_SECOND_MIN && part in dictionary && part[0] !in "aeiouyëéè" &&
+            !part.startsWith("lijk") && part !in SUFFIX_LIKE_PARTS
+
+    private const val HEADWORD_PART_MIN = 4
+    private const val HEADWORD_SECOND_MIN = 5
+    /** Real words that end a headword as a suffix, not as its second part: "verschil" + "lende",
+     * "snel" + "heden" (the plural of -heid), "down" + "loaden". */
+    private val SUFFIX_LIKE_PARTS = setOf("lende", "heden", "loaden")
+    private val PREFIXES = listOf("be", "ge", "ver", "ont", "her", "er")
 
     private data class Piece(val text: String, val isReal: Boolean)
     private data class Best(val numRealWords: Int, val numTotalPieces: Int, val split: List<Piece>)

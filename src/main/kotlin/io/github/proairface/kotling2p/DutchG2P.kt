@@ -30,6 +30,9 @@ package io.github.proairface.kotling2p
  * stresses the front — checked against espeak-ng's own output, for verification only, never as
  * training data). A rule that tried "stress every non-schwa vowel as secondary" was tried and
  * rejected by ear: it fixed short words like "aangekomen" but badly over-stressed longer ones.
+ * (What does work, and is in now, is the narrower pattern espeak itself uses: one secondary
+ * stress on a compound's later part, and inside a word only where [DutchStressRules.secondary]
+ * says so. The owner heard the version without it as lifeless.)
  * There is no reliable rule-based fix for this without real compound-boundary knowledge, which
  * this class does not have. [KNOWN_WORDS] patches specific words that were checked by ear; it is
  * not a general solution. **Any address or place name this class hasn't seen before is a
@@ -63,8 +66,8 @@ package io.github.proairface.kotling2p
  * - **Compound primary-stress boundaries**, for the specific case that matters most for a
  *   routing app: street/place-name compounds ("Kerkstraat", "Julianalaan"). [DutchCompoundSegmenter]
  *   finds the real-word split (dictionary-backed, against a bundled OpenTaal wordlist) and gives
- *   ONLY one constituent its own stress — the rest is deliberately left unstressed rather than
- *   guessing at secondary stress (see the section above: that guess was tried and rejected). Which
+ *   ONLY one constituent its primary stress; every other constituent gets a secondary stress on
+ *   its first full vowel, as espeak writes it ("Kerkstraat" `kˈɛrkstrˌaːt`). Which
  *   constituent is normally the first (the regular rule), but the segmenter knows one real,
  *   sourced exception: place names ending in -dam/-meer/-veen/-waard are stressed on the LAST
  *   constituent instead (Amsterdám, Rotterdám, Heerenvéén — confirmed against ANS 1.6.5.1 "De
@@ -132,7 +135,7 @@ class DutchG2P(
 
     private fun transcribeWord(word: String, clauseFinal: Boolean = false): String {
         val destress = word in UNSTRESSED_FUNCTION_WORDS && !(clauseFinal && word in STRESSED_BEFORE_PAUSE)
-        val symbols = KNOWN_WORDS[word] ?: DutchStressRules.apply(word, transcribeCompoundAware(word))
+        val symbols = KNOWN_WORDS[word] ?: DutchStressRules.secondary(transcribeCompoundAware(word))
         return DutchStressRules.espeakSounds(word, render(if (destress) symbols.map { (ipa, _) -> ipa to 0 } else symbols))
     }
 
@@ -148,28 +151,44 @@ class DutchG2P(
     /**
      * Splits [word] into real-word constituents via [DutchCompoundSegmenter] when it's not a
      * [KNOWN_WORDS] entry. A genuine split (2+ constituents) keeps only ONE constituent's own
-     * stress as the word's primary stress and suppresses stress on every other constituent
-     * entirely, rather than guessing at secondary stress (see the class doc comment for why that
-     * guess was tried and rejected). Which constituent that is comes from the segmenter: the
+     * stress as the word's primary stress, after [DutchStressRules.apply] has run on each part on
+     * its own, and gives every other constituent a secondary stress. Which constituent that is
+     * comes from the segmenter: the
      * FIRST one by default (Booij: main stress falls on the first constituent in most cases), but
      * the LAST one for the small class of place names the segmenter knows takes reversed stress
      * (ANS 1.6.5.1's -dam/-meer/-veen/-waard rule — see [DutchCompoundSegmenter]). No split found
      * (the segmenter returns the word unchanged) falls back to the existing single-word behavior.
      */
     private fun transcribeCompoundAware(word: String): List<Pair<String, Int>> {
+        // A word with its own stress rule ("rechtdoor", "magazijn") is taken whole: splitting it
+        // would hand the stress to its first part.
+        if (DutchStressRules.hasOwnStress(word)) return DutchStressRules.apply(word, predictOrOverride(word))
         val segmentation = DutchCompoundSegmenter.segment(word, compoundDictionary)
-        if (segmentation.constituents.size < 2) return predictOrOverride(word)
+        if (segmentation.constituents.size < 2) return DutchStressRules.apply(word, predictOrOverride(word))
 
-        val parts = segmentation.constituents.map(::predictOrOverride)
+        // The stress rules run per part, so "telefoon" in "telefoonnummer" and "distributie" in
+        // "distributiecentrum" get their own suffix stress (teleFOONnummer, distriBUtiecentrum).
+        val parts = segmentation.constituents.map { DutchStressRules.apply(it, predictOrOverride(it)) }
         // A constituent with nothing to stress ("ver", "ge", "be": only a schwa) can't carry the
         // word's stress, so it passes to the next one. Without this, "vertrekken" split as
         // ver+trekken came out with no stressed syllable at all.
         val primary = (segmentation.primaryStressIndex until parts.size)
             .firstOrNull { i -> parts[i].any { (_, stress) -> stress == 1 } }
             ?: segmentation.primaryStressIndex
-        return parts.mapIndexed { index, symbols ->
-            if (index == primary) symbols else symbols.map { (ipa, _) -> ipa to 0 }
-        }.flatten()
+        val stressed = parts.mapIndexed { index, symbols ->
+            if (index == primary) symbols else DutchStressRules.secondaryOnFirstFullVowel(symbols)
+        }
+        // The same consonant on both sides of a join is said once: "handtekening" `hˈɑntˌeːkənɪŋ`,
+        // "telefoonnummer" `...fˈoːnɵmər`, as espeak and every speaker do.
+        val out = stressed.first().toMutableList()
+        for (next in stressed.drop(1)) {
+            val joined = out.lastOrNull()?.first
+            if (joined != null && joined == next.firstOrNull()?.first && joined.none { it in FULL_VOWELS || it == 'ə' }) {
+                out.removeAt(out.lastIndex)
+            }
+            out += next
+        }
+        return out
     }
 
     private fun predictOrOverride(constituent: String): List<Pair<String, Int>> =

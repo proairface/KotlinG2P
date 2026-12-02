@@ -22,8 +22,11 @@ internal object DutchStressRules {
     /** Adverbs and a few words stressed on their last syllable, checked against espeak one by one. */
     private val LAST_SYLLABLE_WORDS = setOf(
         "zodat", "zolang", "zowel", "zoals", "zodra", "vanaf", "alleen", "meteen", "misschien",
-        "rechtdoor", "adres", "vanwege", "apotheek", "magazijn",
+        "rechtdoor", "adres", "vanwege", "apotheek", "magazijn", "bovendien",
     )
+
+    /** True for a word stressed by a whole-word rule, which must not be split into parts first. */
+    fun hasOwnStress(word: String): Boolean = word in LAST_SYLLABLE_WORDS
 
     /** Moves the primary stress in [symbols] where the rules above say it belongs. */
     fun apply(word: String, symbols: List<Pair<String, Int>>): List<Pair<String, Int>> {
@@ -44,6 +47,45 @@ internal object DutchStressRules {
                 else -> stress
             }
         }
+    }
+
+    /**
+     * The secondary stress (`ˌ`) espeak gives a compound's later part: "Keizersgracht"
+     * `kˈɛɪzərsɣrˌɑxt`, "voordeur" `vˈɔːrdˌøːr`, "ingang" `ˈɪnɣˌɑŋ`. Without it the voice reads the
+     * second part as flat as an unstressed syllable. Over Detour's sentences espeak wrote about
+     * 500 of these and this library 16, which the owner heard as lifeless speech.
+     */
+    fun secondaryOnFirstFullVowel(symbols: List<Pair<String, Int>>): List<Pair<String, Int>> {
+        val first = symbols.indexOfFirst { (ipa, _) -> ipa.any { it in FULL_VOWELS } }
+        return symbols.mapIndexed { i, (ipa, _) -> ipa to if (i == first) 2 else 0 }
+    }
+
+    /**
+     * Secondary stress inside a word, where espeak puts it:
+     * - before a primary stress that is not on the first full vowel, on that first full vowel
+     *   ("telefoon" `tˌeːləfˈoːn`, "reparatie" `rˌeːpaːrˈaːtsi`, "controleren");
+     * - after the primary stress, on the first full vowel that follows a schwa syllable
+     *   ("levering" `lˈeːvərˌɪŋ`, "handtekening" `hˈɑntəkˌeːnɪŋ`, "afgesloten" `ˈɑfɣəslˌoːtən`).
+     * Never next to another stress, so two stressed syllables never touch.
+     */
+    fun secondary(symbols: List<Pair<String, Int>>): List<Pair<String, Int>> {
+        val out = symbols.toMutableList()
+        val vowels = out.indices.filter { i -> out[i].first.any { it in FULL_VOWELS || it == 'ə' } }
+        val primary = vowels.firstOrNull { out[it].second == 1 } ?: return symbols
+        val full = { i: Int -> out[i].first.any { it in FULL_VOWELS } }
+        val pos = vowels.indexOf(primary)
+        val firstFull = vowels.firstOrNull(full)
+        if (firstFull != null && firstFull != primary && vowels.indexOf(firstFull) < pos - 1 && out[firstFull].second == 0) {
+            out[firstFull] = out[firstFull].first to 2
+        }
+        for (k in pos + 2 until vowels.size) {
+            val v = vowels[k]
+            if (full(v) && !full(vowels[k - 1]) && out.subList(primary + 1, v).none { it.second != 0 }) {
+                out[v] = out[v].first to 2
+                break
+            }
+        }
+        return out
     }
 
     /**
