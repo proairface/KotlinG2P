@@ -343,9 +343,9 @@ trail** — sources cited, what was tried and rejected (including a real audio A
 secondary-stress attempt), and what's still open — written for continuity across sessions, not
 just as a summary.
 
-## Spanish, Italian, German, French, Polish, Hungarian and Ukrainian
+## Spanish, Italian, German, French, Portuguese, Czech, Polish, Hungarian and Ukrainian
 
-`SpanishG2P`, `ItalianG2P`, `GermanG2P`, `FrenchG2P`, `PolishG2P` and `HungarianG2P` work by rule, from each language's own orthography: no model, no data
+`SpanishG2P`, `ItalianG2P`, `GermanG2P`, `FrenchG2P`, `PortugueseG2P` (Brazilian), `CzechG2P`, `PolishG2P` and `HungarianG2P` work by rule, from each language's own orthography: no model, no data
 file. `UkrainianText` serves a voice trained on plain text (`phoneme_type: text`), so it returns text:
 digits spelled out and Latin names in Cyrillic, which are what such a voice has no symbol for.
 
@@ -362,6 +362,10 @@ same voice are the yardstick):
 | `fr_FR-siwis-medium` (24 sentences) | 6.3% | 7.5% |
 | `fr_FR-upmc-medium`, Jessica (24 sentences) | 5.0% | 6.8% |
 | `fr_FR-upmc-medium`, Pierre (24 sentences) | 4.4% | 5.8% |
+| `pt_BR-faber-medium` (24 sentences) | 11.1% | 11.9% |
+| `pt_BR-cadu-medium` (24 sentences) | 8.8% | 9.8% |
+| `pt_BR-edresson-medium` (24 sentences) | 11.5% | 13.8% |
+| `cs_CZ-jirka-medium` (24 sentences) | 8.2% | 8.3% |
 | `hu_HU-anna-medium` (14 sentences) | 12.5% | 15.0% |
 | `hu_HU-berta-medium` (14 sentences) | 13.7% | 16.3% |
 | `hu_HU-imre-medium` (14 sentences) | 13.5% | 15.8% |
@@ -376,6 +380,11 @@ common street and place endings. A compound of two words in neither list is read
 `FrenchG2P` brings a silent letter back before a vowel only after the short words where everybody does ("dans une",
 "les hôtels", "Champs-Élysées"), not after verbs ("tournez à"). Verbs in -ent whose ending it doesn't know are read
 as if the -ent were spoken, and foreign names are read as French.
+
+`PortugueseG2P` guesses whether a stressed e or o is open ("nova") or closed ("novo") from the word's ending and a
+list, because the spelling often doesn't say. `CzechG2P` keeps d, t and n hard before i in borrowed words by a list.
+Both add a breath before the name of the road, written as a colon: Faber and Jirka pause there more often
+than at a comma. For Cadu it makes no difference.
 
 Known gap: Italian stress before the last syllable but one is not written ("telefono"). It comes from
 word endings and a word list in `ItalianG2P`; a name in neither gets the usual stress. No native speaker

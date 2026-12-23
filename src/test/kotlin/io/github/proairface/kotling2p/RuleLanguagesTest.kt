@@ -114,10 +114,10 @@ class RuleLanguagesTest {
     @Test
     fun anyStreetNameIsSafe() {
         val names = listOf("세종대로", "شارع التحرير", "Łódzka 12", "Straße des 17. Juni", "Rue de l'Église", "O'Connell St.", "A-7", "SS16", "''", "’", "1ª", "99ª", "«»", "ŽŠČ", "123456789012", "1.2.3", "", " ", "Đường Lê Lợi", "%s {s}")
-        val known = "abcdefhijklmnopqrstuvwxyzæçðøħŋœɐɑɒɔəɛɜɟɡɣɪɾʁʂʃʊʌʎʒʝˈˌːβθɲɹɕʑɨʲ\u0303 .,:;!?".toSet()
+        val known = "abcdefhijklmnopqrstuvwxyzæçðøħŋœɐɑɒɔəɛɜɟɡɣɪɾʁʂʃʊʌʎʒʝˈˌːβθɲɹɕʑɨʲ\u0303\u0329\u031D\u030A .,:;!?".toSet()
         val cyrillic = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя' .,:;!?".toSet()
         for (n in names) {
-            for (ipa in listOf(es.toEspeakIpa(n), it.toEspeakIpa(n), pl.toEspeakIpa(n), hu.toEspeakIpa(n), GermanG2P().toEspeakIpa(n), FrenchG2P().toEspeakIpa(n))) assertTrue(ipa.all { c -> c in known }, "$n -> $ipa")
+            for (ipa in listOf(es.toEspeakIpa(n), it.toEspeakIpa(n), pl.toEspeakIpa(n), hu.toEspeakIpa(n), GermanG2P().toEspeakIpa(n), FrenchG2P().toEspeakIpa(n), CzechG2P().toEspeakIpa(n), PortugueseG2P().toEspeakIpa(n))) assertTrue(ipa.all { c -> c in known }, "$n -> $ipa")
             assertTrue(uk.toEspeakIpa(n).all { c -> c in cyrillic }, "$n -> ${uk.toEspeakIpa(n)}")
         }
     }
@@ -172,5 +172,31 @@ class RuleLanguagesTest {
         // The 6 of "6 mètres" loses its s, the 6 of the A 6 keeps it.
         assertEquals("sˈi mˈɛtʁ", fr.toEspeakIpa("6 mètres"))
         assertEquals("ˈa sˈis vɛʁ ljˈɔ̃", fr.toEspeakIpa("A 6 vers Lyon"))
+    }
+
+    @Test
+    fun `Czech agrees its consonants and glues short words to the next`() {
+        val cs = CzechG2P()
+        for ((text, ipa) in listOf(
+            "vpravo" to "fprˈavo", "objezd" to "ˈobjest", "Brno" to "bˈr\u0329no", "tři" to "tr\u031D\u030Aˈi", "město" to "mɲˈesto", "na Brno" to "nˈabr\u0329no",
+            "v Praze" to "fprˈaze", "na ulici" to "nˈaulˌitsi", "motiv" to "mˈotiv",
+        )) assertEquals(ipa, cs.toEspeakIpa(text), text)
+        for ((a, b) in listOf(
+            "300 m" to "tři sta metrů", "2 km" to "dva kilometry", "1,5 km" to "jedna celá pět kilometru", "2. výjezd" to "druhý výjezd", "Na 3. výjezdu" to "Na třetím výjezdu",
+            "2 zásilky" to "dvě zásilky", "nám. Míru" to "náměstí Míru", "21" to "dvacet jedna",
+        )) assertEquals(cs.toEspeakIpa(b), cs.toEspeakIpa(a), a)
+        assertTrue(":" in cs.toEspeakIpa("Odbočte vlevo na Pražskou"), "a breath before the road's name")
+    }
+
+    @Test
+    fun `Portuguese reads stress, nasals and links`() {
+        val pt = PortugueseG2P()
+        for ((text, ipa) in listOf(
+            "Vire à esquerda" to "vˈiɾi ˌaː ˌeskˈeɾədæ", "São João" to "sˈɐ\u0303ʊ\u0303 ʒoˈɐ\u0303ʊ\u0303", "Rua dos Araújos" to "xˈuæ dʊz ˌaɾaˈuʒʊs", "Brasil" to "brazˈiʊ",
+            "cidade" to "sˌidˈadʒy", "nova" to "nˈɔvæ", "novo" to "nˈovʊ", "raiz" to "xaˈis",
+        )) assertEquals(ipa, pt.toEspeakIpa(text), text)
+        for ((a, b) in listOf(
+            "350 m" to "trezentos e cinquenta metros", "1 km" to "um quilômetro", "2 saídas" to "duas saídas", "3ª saída" to "terceira saída", "Av. Paulista" to "avenida Paulista", "100" to "cem", "1500" to "mil quinhentos",
+        )) assertEquals(pt.toEspeakIpa(b), pt.toEspeakIpa(a), a)
     }
 }
