@@ -383,7 +383,8 @@ as if the -ent were spoken, and foreign names are read as French.
 
 `PortugueseG2P` guesses whether a stressed e or o is open ("nova") or closed ("novo") from the word's ending and a
 list, because the spelling often doesn't say. `CzechG2P` keeps d, t and n hard before i in borrowed words by a list.
-Both add a breath before the name of the road, because these voices run through a comma.
+Both add a breath before the name of the road, written as a colon: Faber and Jirka pause there more often
+than at a comma. For Cadu it makes no difference.
 
 Known gap: Italian stress before the last syllable but one is not written ("telefono"). It comes from
 word endings and a word list in `ItalianG2P`; a name in neither gets the usual stress. No native speaker
