@@ -117,7 +117,7 @@ class RuleLanguagesTest {
         val known = "abcdefhijklmnopqrstuvwxyzæçðøħŋœɐɑɒɔəɛɜɟɡɣɪɾʁʂʃʊʌʎʒʝˈˌːβθɲɹɕʑɨʲ\u0303 .,:;!?".toSet()
         val cyrillic = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя' .,:;!?".toSet()
         for (n in names) {
-            for (ipa in listOf(es.toEspeakIpa(n), it.toEspeakIpa(n), pl.toEspeakIpa(n), hu.toEspeakIpa(n), GermanG2P().toEspeakIpa(n))) assertTrue(ipa.all { c -> c in known }, "$n -> $ipa")
+            for (ipa in listOf(es.toEspeakIpa(n), it.toEspeakIpa(n), pl.toEspeakIpa(n), hu.toEspeakIpa(n), GermanG2P().toEspeakIpa(n), FrenchG2P().toEspeakIpa(n))) assertTrue(ipa.all { c -> c in known }, "$n -> $ipa")
             assertTrue(uk.toEspeakIpa(n).all { c -> c in cyrillic }, "$n -> ${uk.toEspeakIpa(n)}")
         }
     }
@@ -150,5 +150,27 @@ class RuleLanguagesTest {
         )) assertEquals(de.toEspeakIpa(b), de.toEspeakIpa(a), a)
         // One word, so it isn't heard as "acht und zwanzig".
         assertTrue(' ' !in de.toEspeakIpa("28"), de.toEspeakIpa("28"))
+    }
+
+    @Test
+    fun `French leaves silent letters out and brings them back before a vowel`() {
+        val fr = FrenchG2P()
+        for ((text, ipa) in listOf(
+            "Tournez à gauche dans Avenue Foch" to "tuʁnˈe a ɡˈoʃ dɑ̃z avnˈy fˈɔʃ", "Rue des Champs-Élysées" to "ʁˈy de ʃˈɑ̃z elizˈe",
+            "Rue des Halles" to "ʁˈy de ˈal", "les hôtels" to "lez otˈɛl", "vers l'est" to "vɛʁ lˈɛst", "il est tard" to "ˈil ɛ tˈaʁ",
+            "rester" to "ʁɛstˈe", "ils tournent" to "ˈil tˈuʁn", "accident" to "aksidˈɑ̃", "Montpellier" to "mɔ̃peljˈe",
+        )) assertEquals(ipa, fr.toEspeakIpa(text), text)
+    }
+
+    @Test
+    fun `French reads numbers, streets and shortened words`() {
+        val fr = FrenchG2P()
+        for ((a, b) in listOf(
+            "71" to "soixante et onze", "97" to "quatre vingt dix sept", "350 m" to "trois cent cinquante mètres", "2e sortie" to "deuxième sortie",
+            "1er étage" to "premier étage", "Av. Foch" to "avenue Foch", "Bd St-Germain" to "boulevard saint Germain",
+        )) assertEquals(fr.toEspeakIpa(b).replace("dˈis sˈɛt", "dˈiz sˈɛt"), fr.toEspeakIpa(a), a)
+        // The 6 of "6 mètres" loses its s, the 6 of the A 6 keeps it.
+        assertEquals("sˈi mˈɛtʁ", fr.toEspeakIpa("6 mètres"))
+        assertEquals("ˈa sˈis vɛʁ ljˈɔ̃", fr.toEspeakIpa("A 6 vers Lyon"))
     }
 }
