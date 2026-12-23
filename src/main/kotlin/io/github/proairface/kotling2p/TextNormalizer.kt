@@ -82,15 +82,20 @@ object TextNormalizer {
         numberWithLetterSuffix.find(token)?.let { m ->
             return spellCardinal(m.groupValues[1].toLong()) + letterName(m.groupValues[2])
         }
-        // Road numbers ("M25", "I-95", "B4100"): each letter by its name, then the number.
+        // Road numbers ("M25", "I-95", "B4100"): each letter by its name, then the number,
+        // digit by digit from three digits on ("A5063" is "A five oh six three").
         letterWithNumber.find(token)?.let { m ->
             val (letters, digits, suffix) = m.destructured
-            return letters.map { letterName(it.toString()) } + spellCardinal(digits.toLong()) +
+            return letters.map { letterName(it.toString()) } + roadNumber(digits) +
                 suffix.map { letterName(it.toString()) }
         }
         if (plainNumber.matches(token)) return spellCardinal(token.toLong())
         return listOf(token)
     }
+
+    private fun roadNumber(digits: String): List<String> =
+        if (digits.length < 3) spellCardinal(digits.toLong())
+        else digits.map { if (it == '0') "OH" else ones[it.digitToInt()] }
 
     /** The dictionary reads "A" as the article; "AY" is how it writes the letter's name. */
     private fun letterName(letters: String): String = if (letters == "A") "AY" else letters
