@@ -2,6 +2,7 @@ package io.github.proairface.kotling2p.trainer
 
 import io.github.proairface.kotling2p.DutchG2P
 import io.github.proairface.kotling2p.G2P
+import io.github.proairface.kotling2p.GermanG2P
 import io.github.proairface.kotling2p.HungarianG2P
 import io.github.proairface.kotling2p.ItalianG2P
 import io.github.proairface.kotling2p.PolishG2P
@@ -15,6 +16,7 @@ object RuleDump {
         val speak: (String) -> String = when (args[0]) {
             "nl" -> DutchG2P()::toEspeakIpa
             "en" -> G2P()::toEspeakIpa
+            "de" -> GermanG2P()::toEspeakIpa
             "es" -> SpanishG2P()::toEspeakIpa
             "it" -> ItalianG2P()::toEspeakIpa
             "pl" -> PolishG2P()::toEspeakIpa

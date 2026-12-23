@@ -117,7 +117,7 @@ class RuleLanguagesTest {
         val known = "abcdefhijklmnopqrstuvwxyzæçðøħŋœɐɑɒɔəɛɜɟɡɣɪɾʁʂʃʊʌʎʒʝˈˌːβθɲɹɕʑɨʲ\u0303 .,:;!?".toSet()
         val cyrillic = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя' .,:;!?".toSet()
         for (n in names) {
-            for (ipa in listOf(es.toEspeakIpa(n), it.toEspeakIpa(n), pl.toEspeakIpa(n), hu.toEspeakIpa(n))) assertTrue(ipa.all { c -> c in known }, "$n -> $ipa")
+            for (ipa in listOf(es.toEspeakIpa(n), it.toEspeakIpa(n), pl.toEspeakIpa(n), hu.toEspeakIpa(n), GermanG2P().toEspeakIpa(n))) assertTrue(ipa.all { c -> c in known }, "$n -> $ipa")
             assertTrue(uk.toEspeakIpa(n).all { c -> c in cyrillic }, "$n -> ${uk.toEspeakIpa(n)}")
         }
     }
@@ -128,5 +128,27 @@ class RuleLanguagesTest {
         assertEquals(it.toEspeakIpa("Via di San Marco"), it.toEspeakIpa("Via di S. Marco"))
         assertEquals(it.toEspeakIpa("Santa Lucia, San Luca"), it.toEspeakIpa("S. Lucia, S.Luca"))
         assertEquals(it.toEspeakIpa("Sant'Andrea"), it.toEspeakIpa("S. Andrea"))
+    }
+
+    @Test
+    fun `German cuts compounds before reading them`() {
+        val de = GermanG2P()
+        for ((w, ipa) in listOf(
+            "Glinkastraße" to "ɡlˈɪŋkɑːʃtɾˌɑːsə", "Hauptbahnhof" to "hˈaʊptbˌɑːnhˌoːf", "Abfahrt" to "ˈapfˌɑːɾt", "Kreisverkehr" to "kɾˈaɪsfɛɾkˌeːɾ",
+            "Königsallee" to "kˈøːnɪçsalˌeː", "Universität" to "uːniːvɛɾziːtˈɛːt", "Hamburg" to "hˈambˌʊɾk", "Goethestraße" to "ɡˈøːtəʃtɾˌɑːsə",
+        )) assertEquals(ipa, de.toEspeakIpa(w), w)
+        assertEquals("ʃtatsjˈoːn", de.toEspeakIpa("Station"))
+    }
+
+    @Test
+    fun `German reads numbers, streets and shortened words`() {
+        val de = GermanG2P()
+        for ((a, b) in listOf(
+            "28" to "achtundzwanzig", "350 m" to "dreihundert fünfzig Meter", "1.5 km" to "eins Komma fünf Kilometer", "2. Ausfahrt" to "zweite Ausfahrt",
+            "Hauptstr. 12" to "Hauptstraße zwölf", "Straße des 17. Juni" to "Straße des siebzehnten Juni", "21000" to "einundzwanzigtausend",
+            "St. Pauli" to "Sankt Pauli",
+        )) assertEquals(de.toEspeakIpa(b), de.toEspeakIpa(a), a)
+        // One word, so it isn't heard as "acht und zwanzig".
+        assertTrue(' ' !in de.toEspeakIpa("28"), de.toEspeakIpa("28"))
     }
 }
