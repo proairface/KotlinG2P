@@ -39,7 +39,7 @@ class DutchPhonemizer {
     fun toEspeakIpa(text: String): String = g2p.toEspeakIpa(text)
 }
 
-/** The languages read by rule ("es", "it", "de", "fr", "cs", "pt", "ro", "pl", "hu", "uk"), which need no data files. */
+/** The languages read by rule ("es", "it", "de", "fr", "cs", "pt", "ro", "bg", "pl", "hu", "uk"), which need no data files. */
 @JsExport
 class RulePhonemizer(language: String) {
     private val speak: (String) -> String = when (language) {
@@ -47,6 +47,7 @@ class RulePhonemizer(language: String) {
         "it" -> ItalianG2P()::toEspeakIpa
         "pl" -> PolishG2P()::toEspeakIpa
         "ro" -> RomanianG2P()::toEspeakIpa
+        "bg" -> BulgarianG2P()::toEspeakIpa
         "cs" -> CzechG2P()::toEspeakIpa
         "pt" -> PortugueseG2P()::toEspeakIpa
         "de" -> GermanG2P()::toEspeakIpa

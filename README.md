@@ -343,9 +343,9 @@ trail** — sources cited, what was tried and rejected (including a real audio A
 secondary-stress attempt), and what's still open — written for continuity across sessions, not
 just as a summary.
 
-## Spanish, Italian, German, French, Portuguese, Czech, Romanian, Polish, Hungarian and Ukrainian
+## Spanish, Italian, German, French, Portuguese, Czech, Romanian, Bulgarian, Polish, Hungarian and Ukrainian
 
-`SpanishG2P`, `ItalianG2P`, `GermanG2P`, `FrenchG2P`, `PortugueseG2P` (Brazilian), `CzechG2P`, `RomanianG2P`, `PolishG2P` and `HungarianG2P` work by rule, from each language's own orthography: no model, no data
+`SpanishG2P`, `ItalianG2P`, `GermanG2P`, `FrenchG2P`, `PortugueseG2P` (Brazilian), `CzechG2P`, `RomanianG2P`, `BulgarianG2P`, `PolishG2P` and `HungarianG2P` work by rule, from each language's own orthography: no model, no data
 file. `UkrainianText` serves a voice trained on plain text (`phoneme_type: text`), so it returns text:
 digits spelled out and Latin names in Cyrillic, which are what such a voice has no symbol for.
 
@@ -365,6 +365,7 @@ same voice are the yardstick):
 | `pt_BR-faber-medium` (24 sentences) | 11.1% | 11.9% |
 | `pt_BR-cadu-medium` (24 sentences) | 8.8% | 9.8% |
 | `pt_BR-edresson-medium` (24 sentences) | 11.5% | 13.8% |
+| `bg_BG-dimitar-medium` (24 sentences, 1.35 times as slow) | 11.6% | 11.5% |
 | `ro_RO-mihai-medium` (24 sentences) | 7.7% | 7.8% |
 | `cs_CZ-jirka-medium` (24 sentences) | 8.2% | 8.3% |
 | `hu_HU-anna-medium` (14 sentences) | 12.5% | 15.0% |
@@ -389,7 +390,8 @@ than at a comma. For Cadu it makes no difference. `RomanianG2P` does the same: M
 talked for over 3 seconds without a pause in about 6 of 12 directions with a comma, and in none with a colon.
 
 `RomanianG2P` takes the stress from the word's ending and a list, because it is never written: a name like
-"Griviței" can get it on the wrong syllable.
+"Griviței" can get it on the wrong syllable. The same goes for `BulgarianG2P`, where the stress can fall anywhere and is
+never written either: it knows some 500 words and beginnings of words and goes by the ending for the rest.
 
 Known gap: Italian stress before the last syllable but one is not written ("telefono"). It comes from
 word endings and a word list in `ItalianG2P`; a name in neither gets the usual stress. No native speaker
