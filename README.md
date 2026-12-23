@@ -343,9 +343,9 @@ trail** — sources cited, what was tried and rejected (including a real audio A
 secondary-stress attempt), and what's still open — written for continuity across sessions, not
 just as a summary.
 
-## Spanish, Italian, Polish, Hungarian and Ukrainian
+## Spanish, Italian, German, French, Polish, Hungarian and Ukrainian
 
-`SpanishG2P`, `ItalianG2P`, `PolishG2P` and `HungarianG2P` work by rule, from each language's own orthography: no model, no data
+`SpanishG2P`, `ItalianG2P`, `GermanG2P`, `FrenchG2P`, `PolishG2P` and `HungarianG2P` work by rule, from each language's own orthography: no model, no data
 file. `UkrainianText` serves a voice trained on plain text (`phoneme_type: text`), so it returns text:
 digits spelled out and Latin names in Cyrillic, which are what such a voice has no symbol for.
 
@@ -357,12 +357,25 @@ same voice are the yardstick):
 |---|---|---|
 | `es_ES-davefx-medium` | 5.8% | 5.2% |
 | `it_IT-paola-medium` | 6.8% | 9.0% |
+| `de_DE-thorsten-medium` (26 sentences) | 6.5% | 9.5% |
+| `de_DE-kerstin-medium` (26 sentences) | 7.5% | 10.1% |
+| `fr_FR-siwis-medium` (24 sentences) | 6.3% | 7.5% |
+| `fr_FR-upmc-medium`, Jessica (24 sentences) | 5.0% | 6.8% |
+| `fr_FR-upmc-medium`, Pierre (24 sentences) | 4.4% | 5.8% |
 | `hu_HU-anna-medium` (14 sentences) | 12.5% | 15.0% |
 | `hu_HU-berta-medium` (14 sentences) | 13.7% | 16.3% |
 | `hu_HU-imre-medium` (14 sentences) | 13.5% | 15.8% |
 | `uk_UA-ukrainian_tts-medium`, speaker 2 | 4.8% | does not apply |
 
 Whisper itself is weaker in Hungarian, so compare that row with espeak-ng, not with the other languages.
+
+`GermanG2P` first cuts a word into the parts it is glued from ("Einbahnstraße" is ein + bahn + straße), with lists of
+common street and place endings. A compound of two words in neither list is read as one, so its second stress or an
+"st" in the middle can be wrong; borrowed words and names it doesn't know get the stress on the first syllable.
+
+`FrenchG2P` brings a silent letter back before a vowel only after the short words where everybody does ("dans une",
+"les hôtels", "Champs-Élysées"), not after verbs ("tournez à"). Verbs in -ent whose ending it doesn't know are read
+as if the -ent were spoken, and foreign names are read as French.
 
 Known gap: Italian stress before the last syllable but one is not written ("telefono"). It comes from
 word endings and a word list in `ItalianG2P`; a name in neither gets the usual stress. No native speaker
