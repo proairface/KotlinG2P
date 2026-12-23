@@ -279,4 +279,12 @@ class DutchG2PTest {
         assertFalse("tt" in g2p.toEspeakIpa("handtekening"))
         assertFalse("nn" in g2p.toEspeakIpa("telefoonnummer"))
     }
+
+    @Test
+    fun `reads a decimal point as a comma, but not in thousands or a clock time`() {
+        assertEquals(g2p.toEspeakIpa("1,5 kilometer"), g2p.toEspeakIpa("1.5 kilometer"))
+        assertEquals(g2p.toEspeakIpa("0,8 kilometer."), g2p.toEspeakIpa("0.8 kilometer."))
+        assertEquals(g2p.toEspeakIpa("1500 meter"), g2p.toEspeakIpa("1.500 meter"))
+        assertTrue("kɔmaː" !in g2p.toEspeakIpa("10.30 uur"))
+    }
 }

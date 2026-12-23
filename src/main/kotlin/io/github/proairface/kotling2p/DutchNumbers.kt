@@ -33,10 +33,12 @@ internal object DutchNumbers {
 
     /**
      * A digit token, optionally with a decimal part, dot-grouped thousands, an ordinal suffix or
-     * a house-number letter. Matched before the word pattern in [DutchG2P]'s tokenizer.
+     * a house-number letter. "1.5" is a decimal too (Valhalla writes its distances that way), but
+     * "10.30 uur" is a clock time. Matched before the word pattern in [DutchG2P]'s tokenizer.
      */
-    val TOKEN = Regex("""\d{1,3}(?:\.\d{3})+(?![\d.])|\d+(?:,\d+)?|\d+""")
+    val TOKEN = Regex("""\d{1,3}(?:\.\d{3})+(?![\d.])|\d+(?:,\d+|\.(?!\d\d\s*uur)\d+)?""")
 
+    private val GROUPED = Regex("""\d{1,3}(?:\.\d{3})+""")
     private val ORDINAL_SUFFIX = Regex("""^(ste|de|e)$""")
 
     private val UNITS = listOf(
@@ -71,6 +73,7 @@ internal object DutchNumbers {
                 val (whole, fraction) = digits.split(',', limit = 2)
                 stressed(cardinal(whole)) + listOf(listOf(KOMMA to 2)) + fractionWords(fraction)
             }
+            '.' in digits && !GROUPED.matches(digits) -> return spell(digits.replace('.', ','), suffix)
             '.' in digits -> stressed(cardinal(digits.replace(".", "")))
             else -> stressed(cardinal(digits))
         }.let { if (ordinal && ',' !in digits) toOrdinal(it) else it }

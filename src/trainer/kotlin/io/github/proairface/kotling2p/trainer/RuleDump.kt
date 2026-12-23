@@ -1,16 +1,20 @@
 package io.github.proairface.kotling2p.trainer
 
-import io.github.proairface.kotling2p.ItalianG2P
+import io.github.proairface.kotling2p.DutchG2P
+import io.github.proairface.kotling2p.G2P
 import io.github.proairface.kotling2p.HungarianG2P
+import io.github.proairface.kotling2p.ItalianG2P
 import io.github.proairface.kotling2p.PolishG2P
 import io.github.proairface.kotling2p.SpanishG2P
 import io.github.proairface.kotling2p.UkrainianText
 
-/** Reads lines from stdin and prints what a rule-based language makes of them: `RuleDump es`. */
+/** Reads lines from stdin and prints what a language's reader makes of them: `RuleDump es`. */
 object RuleDump {
     @JvmStatic
     fun main(args: Array<String>) {
         val speak: (String) -> String = when (args[0]) {
+            "nl" -> DutchG2P()::toEspeakIpa
+            "en" -> G2P()::toEspeakIpa
             "es" -> SpanishG2P()::toEspeakIpa
             "it" -> ItalianG2P()::toEspeakIpa
             "pl" -> PolishG2P()::toEspeakIpa

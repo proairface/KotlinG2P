@@ -50,10 +50,23 @@ object TextNormalizer {
     private val ordinalSuffix = Regex("^(\\d+)(ST|ND|RD|TH)$")
     private val numberWithLetterSuffix = Regex("^(\\d+)([A-Z]+)$")
     private val plainNumber = Regex("^\\d+$")
+    private val letterWithNumber = Regex("^([A-Z]{1,3})-?(\\d+)([A-Z]?)$")
+    private val thousandsComma = Regex("(\\d),(?=\\d{3}(?!\\d))")
+    private val decimal = Regex("(\\d+)\\.(\\d+)")
+    private val usRoute = Regex("\\bUS (?=\\d)")
+
+    /**
+     * Writes out what a clause split would otherwise tear apart: "1.5" becomes "1 point 5" and
+     * "1,500" becomes "1500". "US 101" becomes "US101", so it isn't read as the word "us".
+     */
+    fun numbers(text: String): String = text
+        .replace(thousandsComma, "$1")
+        .replace(decimal) { m -> m.groupValues[1] + " point " + m.groupValues[2].toList().joinToString(" ") }
+        .replace(usRoute, "US")
 
     /** Splits normalized text into uppercase word tokens, ready for phoneme lookup. */
     fun tokenize(text: String): List<String> =
-        text.uppercase()
+        numbers(text).uppercase()
             .split(Regex("\\s+"))
             .map { it.trim { c -> !c.isLetterOrDigit() && c != '#' } }
             .filter { it.isNotEmpty() }
@@ -67,11 +80,25 @@ object TextNormalizer {
         // Building/unit numbers like "221B": speak the number, then the letter suffix as its
         // own token rather than silently dropping or mis-reading it.
         numberWithLetterSuffix.find(token)?.let { m ->
-            return spellCardinal(m.groupValues[1].toLong()) + m.groupValues[2]
+            return spellCardinal(m.groupValues[1].toLong()) + letterName(m.groupValues[2])
+        }
+        // Road numbers ("M25", "I-95", "B4100"): each letter by its name, then the number,
+        // digit by digit from three digits on ("A5063" is "A five oh six three").
+        letterWithNumber.find(token)?.let { m ->
+            val (letters, digits, suffix) = m.destructured
+            return letters.map { letterName(it.toString()) } + roadNumber(digits) +
+                suffix.map { letterName(it.toString()) }
         }
         if (plainNumber.matches(token)) return spellCardinal(token.toLong())
         return listOf(token)
     }
+
+    private fun roadNumber(digits: String): List<String> =
+        if (digits.length < 3) spellCardinal(digits.toLong())
+        else digits.map { if (it == '0') "OH" else ones[it.digitToInt()] }
+
+    /** The dictionary reads "A" as the article; "AY" is how it writes the letter's name. */
+    private fun letterName(letters: String): String = if (letters == "A") "AY" else letters
 
     private fun spellCardinal(n: Long): List<String> = when {
         n < 0 -> listOf("NEGATIVE") + spellCardinal(-n)

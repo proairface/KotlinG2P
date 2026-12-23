@@ -357,9 +357,9 @@ same voice are the yardstick):
 |---|---|---|
 | `es_ES-davefx-medium` | 5.8% | 5.2% |
 | `it_IT-paola-medium` | 6.8% | 9.0% |
-| `hu_HU-anna-medium` (14 sentences) | 13.9% | 15.0% |
-| `hu_HU-berta-medium` (14 sentences) | 15.2% | 16.3% |
-| `hu_HU-imre-medium` (14 sentences) | 13.7% | 15.8% |
+| `hu_HU-anna-medium` (14 sentences) | 12.5% | 15.0% |
+| `hu_HU-berta-medium` (14 sentences) | 13.7% | 16.3% |
+| `hu_HU-imre-medium` (14 sentences) | 13.5% | 15.8% |
 | `uk_UA-ukrainian_tts-medium`, speaker 2 | 4.8% | does not apply |
 
 Whisper itself is weaker in Hungarian, so compare that row with espeak-ng, not with the other languages.

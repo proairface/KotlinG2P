@@ -7,8 +7,18 @@ package io.github.proairface.kotling2p
  * An unlisted word gets the usual stress on the last syllable but one, which is wrong for some names.
  */
 class ItalianG2P {
-    fun toEspeakIpa(text: String): String = 
-        RuleSpeech.transcribe(RuleSpeech.ordinals(text, FIRST_TEN, FIRST_TEN.map { it.dropLast(1) + "a" }), ::number, ::word) { LETTERS[it] }
+    fun toEspeakIpa(text: String): String =
+        RuleSpeech.transcribe(RuleSpeech.ordinals(saints(text), FIRST_TEN, FIRST_TEN.map { it.dropLast(1) + "a" }), ::number, ::word) { LETTERS[it] }
+
+    /** "Via di S. Marco": San, Santa before a woman's name, Sant' before a vowel. */
+    private fun saints(text: String): String = SAINT.replace(text) { m ->
+        val name = m.groupValues[1]
+        when {
+            name[0].lowercaseChar() in "aeiouàèéìòù" -> "Sant'"
+            name.endsWith("a") && name.lowercase() !in MEN_IN_A -> "Santa "
+            else -> "San "
+        } + name
+    }
 
     private fun word(raw: String): String {
         val word = raw.map { if (it in "áíú") "aìù"["áíú".indexOf(it)] else RuleSpeech.foreignLetter(it) }.joinToString("")
@@ -179,6 +189,8 @@ class ItalianG2P {
             'j' to "ilùnga", 'k' to "kàppa", 'l' to "èlle", 'm' to "èmme", 'n' to "ènne", 'o' to "ò", 'p' to "pì", 'q' to "cù", 'r' to "èrre",
             's' to "èsse", 't' to "tì", 'u' to "ù", 'v' to "vù", 'w' to "vudóppia", 'x' to "ìcs", 'y' to "ìpsilon", 'z' to "zèta",
         )
+        val SAINT = Regex("""\bS\. ?(\p{Lu}\p{Ll}+)""")
+        val MEN_IN_A = setOf("luca", "nicola", "mattia", "battista")
         val ABBREVIATIONS = mapOf("km" to "chilòmetri", "dott" to "dottór", "ing" to "ingegnér", "pza" to "piazza", "kg" to "chili")
         val VOICED_Z = listOf("mezz", "mezzogi", "azz", "magazz", "gazz", "azien", "ozon", "bronz", "romanz", "pranz", "garz", "manzon")
 

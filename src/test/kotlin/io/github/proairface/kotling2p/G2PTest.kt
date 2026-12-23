@@ -30,4 +30,12 @@ class G2PTest {
         assertTrue(result.isNotEmpty())
         assertTrue(result.all { it.phonemes.isNotEmpty() })
     }
+
+    @Test
+    fun `a decimal is no sentence end and a road number is said`() {
+        val g2p = G2P()
+        assertEquals(g2p.toEspeakIpa("one point five kilometers."), g2p.toEspeakIpa("1.5 kilometers."))
+        assertEquals(g2p.toEspeakIpa("onto M twenty five, B four."), g2p.toEspeakIpa("onto M25, B4."))
+        assertTrue("ˈeɪ" in g2p.toEspeakIpa("the A2"), g2p.toEspeakIpa("the A2"))
+    }
 }
