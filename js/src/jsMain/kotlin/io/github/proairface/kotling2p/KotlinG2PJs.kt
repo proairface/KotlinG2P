@@ -38,3 +38,15 @@ class DutchPhonemizer {
     private val g2p = DutchG2P()
     fun toEspeakIpa(text: String): String = g2p.toEspeakIpa(text)
 }
+
+/** The languages read by rule ("es", "it", "uk"), which need no data files. */
+@JsExport
+class RulePhonemizer(language: String) {
+    private val speak: (String) -> String = when (language) {
+        "es" -> SpanishG2P()::toEspeakIpa
+        "it" -> ItalianG2P()::toEspeakIpa
+        "uk" -> UkrainianText()::toEspeakIpa
+        else -> error("No rules for $language")
+    }
+    fun toEspeakIpa(text: String): String = speak(text)
+}

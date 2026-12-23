@@ -343,6 +343,26 @@ trail** — sources cited, what was tried and rejected (including a real audio A
 secondary-stress attempt), and what's still open — written for continuity across sessions, not
 just as a summary.
 
+## Spanish, Italian and Ukrainian
+
+`SpanishG2P` and `ItalianG2P` work by rule, from each language's own orthography: no model, no data
+file. `UkrainianText` serves a voice trained on plain text (`phoneme_type: text`), so it returns text:
+digits spelled out and Latin names in Cyrillic, which are what such a voice has no symbol for.
+
+Measured by letting the Piper voice say 17 real navigation sentences and having Whisper (small) write
+them down, as the share of wrong letters (Whisper's own mistakes included, so espeak-ng's phonemes through the
+same voice are the yardstick):
+
+| Voice | KotlinG2P | espeak-ng |
+|---|---|---|
+| `es_ES-davefx-medium` | 5.8% | 5.2% |
+| `it_IT-paola-medium` | 6.8% | 9.0% |
+| `uk_UA-ukrainian_tts-medium`, speaker 2 | 4.8% | does not apply |
+
+Known gap: Italian stress before the last syllable but one is not written ("telefono"). It comes from
+word endings and a word list in `ItalianG2P`; a name in neither gets the usual stress. No native speaker
+has listened to any of the three yet.
+
 ## License
 
 Apache-2.0 (see `LICENSE`). The bundled CMUdict data keeps its own BSD-style license from

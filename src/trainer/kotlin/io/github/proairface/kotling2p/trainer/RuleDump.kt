@@ -1,0 +1,19 @@
+package io.github.proairface.kotling2p.trainer
+
+import io.github.proairface.kotling2p.ItalianG2P
+import io.github.proairface.kotling2p.SpanishG2P
+import io.github.proairface.kotling2p.UkrainianText
+
+/** Reads lines from stdin and prints what a rule-based language makes of them: `RuleDump es`. */
+object RuleDump {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        val speak: (String) -> String = when (args[0]) {
+            "es" -> SpanishG2P()::toEspeakIpa
+            "it" -> ItalianG2P()::toEspeakIpa
+            else -> UkrainianText()::toEspeakIpa
+        }
+        val out = java.io.PrintStream(System.out, true, "UTF-8")
+        generateSequence(::readLine).forEach { out.println(speak(it)) }
+    }
+}
