@@ -12,6 +12,7 @@ import io.github.proairface.kotling2p.PolishG2P
 import io.github.proairface.kotling2p.PortugueseG2P
 import io.github.proairface.kotling2p.RomanianG2P
 import io.github.proairface.kotling2p.SpanishG2P
+import io.github.proairface.kotling2p.SwedishG2P
 import io.github.proairface.kotling2p.UkrainianText
 
 /** Reads lines from stdin and prints what a language's reader makes of them: `RuleDump es`. */
@@ -26,6 +27,7 @@ object RuleDump {
             "pt" -> PortugueseG2P()::toEspeakIpa
             "ro" -> RomanianG2P()::toEspeakIpa
             "bg" -> BulgarianG2P()::toEspeakIpa
+            "sv" -> SwedishG2P()::toEspeakIpa
             "cs" -> CzechG2P()::toEspeakIpa
             "es" -> SpanishG2P()::toEspeakIpa
             "it" -> ItalianG2P()::toEspeakIpa
