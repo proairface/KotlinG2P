@@ -4,10 +4,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Spanish, Italian and Ukrainian: the sentences a driver hears, and the spelling rules behind them. */
+/** Spanish, Italian, Polish and Ukrainian: the sentences a driver hears, and the spelling rules behind them. */
 class RuleLanguagesTest {
     private val es = SpanishG2P()
     private val it = ItalianG2P()
+    private val pl = PolishG2P()
     private val uk = UkrainianText()
 
     @Test
@@ -38,6 +39,27 @@ class RuleLanguagesTest {
     }
 
     @Test
+    fun polishDirections() {
+        assertEquals("skrˈɛɲtɕ f prˈavɔ v ulˈitsɛ ɕfʲˌɛntɔkʃˈɨskɔ̃.", pl.toEspeakIpa("Skręć w prawo w ulicę Świętokrzyską."))
+        assertEquals("v alˈɛjɛ, z rˈɔnda, s pˈarku", pl.toEspeakIpa("w aleję, z ronda, z parku"))
+        assertEquals(pl.toEspeakIpa("dostarcz dwie paczki"), pl.toEspeakIpa("dostarcz 2 paczki"))
+    }
+
+    @Test
+    fun polishSpellingAndVoicing() {
+        val words = mapOf("twarz" to "tfˈaʃ", "gęś" to "ɡˈɛɲɕ", "kąt" to "kˈɔnt", "zęby" to "zˈɛmbɨ", "wziąć" to "vʑˈɔɲtɕ", "auto" to "ˈawtɔ", "nauka" to "naˈuka",
+            "szczyt" to "ʃtʃˈɨt", "krzesło" to "kʃˈɛswɔ", "odjazd" to "ˈɔdjast", "dzień" to "dʑˈɛɲ", "zrobiłbym" to "zrˈɔbʲiwbɨm", "wąs" to "vˈɔ̃s")
+        for ((w, ipa) in words) assertEquals(ipa, pl.toEspeakIpa(w), w)
+    }
+
+    @Test
+    fun polishUnitsFollowTheNumber() {
+        for ((d, w) in listOf("1 km" to "jeden kilometr", "3 km" to "trzy kilometry", "12 km" to "dwanaście kilometrów", "22 km" to "dwadzieścia dwa kilometry",
+            "300 m" to "trzysta metrów", "1.5 km" to "jeden przecinek pięć kilometra", "2000" to "dwa tysiące", "5000" to "pięć tysięcy"))
+            assertEquals(pl.toEspeakIpa(w), pl.toEspeakIpa(d), d)
+    }
+
+    @Test
     fun ukrainianSpellsOutWhatItsVoiceHasNoLetterFor() {
         assertEquals("через триста метрів поверніть ліворуч.", uk.toEspeakIpa("Через 300 метрів поверніть ліворуч."))
         assertEquals("другий з'їзд на ем нуль шість", uk.toEspeakIpa("2-й з'їзд на M06"))
@@ -60,10 +82,10 @@ class RuleLanguagesTest {
     @Test
     fun anyStreetNameIsSafe() {
         val names = listOf("세종대로", "شارع التحرير", "Łódzka 12", "Straße des 17. Juni", "Rue de l'Église", "O'Connell St.", "A-7", "SS16", "''", "’", "1ª", "99ª", "«»", "ŽŠČ", "123456789012", "1.2.3", "", " ", "Đường Lê Lợi", "%s {s}")
-        val known = "abcdefhijklmnopqrstuvwxyzæçðøħŋœɐɑɒɔəɛɜɟɡɣɪɾʁʂʃʊʌʎʒʝˈˌːβθɲɹ .,:;!?".toSet()
+        val known = "abcdefhijklmnopqrstuvwxyzæçðøħŋœɐɑɒɔəɛɜɟɡɣɪɾʁʂʃʊʌʎʒʝˈˌːβθɲɹɕʑɨʲ\u0303 .,:;!?".toSet()
         val cyrillic = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя' .,:;!?".toSet()
         for (n in names) {
-            for (ipa in listOf(es.toEspeakIpa(n), it.toEspeakIpa(n))) assertTrue(ipa.all { c -> c in known }, "$n -> $ipa")
+            for (ipa in listOf(es.toEspeakIpa(n), it.toEspeakIpa(n), pl.toEspeakIpa(n))) assertTrue(ipa.all { c -> c in known }, "$n -> $ipa")
             assertTrue(uk.toEspeakIpa(n).all { c -> c in cyrillic }, "$n -> ${uk.toEspeakIpa(n)}")
         }
     }

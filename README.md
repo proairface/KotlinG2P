@@ -343,9 +343,9 @@ trail** — sources cited, what was tried and rejected (including a real audio A
 secondary-stress attempt), and what's still open — written for continuity across sessions, not
 just as a summary.
 
-## Spanish, Italian and Ukrainian
+## Spanish, Italian, Polish and Ukrainian
 
-`SpanishG2P` and `ItalianG2P` work by rule, from each language's own orthography: no model, no data
+`SpanishG2P`, `ItalianG2P` and `PolishG2P` work by rule, from each language's own orthography: no model, no data
 file. `UkrainianText` serves a voice trained on plain text (`phoneme_type: text`), so it returns text:
 digits spelled out and Latin names in Cyrillic, which are what such a voice has no symbol for.
 
@@ -361,7 +361,8 @@ same voice are the yardstick):
 
 Known gap: Italian stress before the last syllable but one is not written ("telefono"). It comes from
 word endings and a word list in `ItalianG2P`; a name in neither gets the usual stress. No native speaker
-has listened to any of the three yet.
+has listened to any of them yet. In Polish, words in -yka and -ika get the everyday stress, on the last syllable
+but one, not the bookish one before it.
 
 ## License
 
