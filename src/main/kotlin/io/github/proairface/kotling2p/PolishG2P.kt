@@ -82,6 +82,8 @@ class PolishG2P {
                 c == 'r' && next == 'z' && !word.startsWith("marzn") && !word.startsWith("zamarz") -> { out += RZ; i++ }
                 c == 'n' && next == 'i' -> soft(if (vowelAfterI) "ɲʲ" else "ɲ")
                 c == 'ń' -> out += "ɲ"
+                // Soft before a soft consonant: "rondzie", "koncie".
+                c == 'n' && (next == 'c' && at(i + 2) == 'i' || next == 'd' && (at(i + 2) == 'ź' || at(i + 2) == 'z' && at(i + 3) == 'i')) -> out += "ɲ"
                 c == 'n' && next in "kg" -> out += "ŋ"
                 c == 'ł' -> out += "w"
                 c == 'w' || c == 'v' -> out += "v"

@@ -48,7 +48,7 @@ class RuleLanguagesTest {
     @Test
     fun polishSpellingAndVoicing() {
         val words = mapOf("twarz" to "tfˈaʃ", "gęś" to "ɡˈɛɲɕ", "kąt" to "kˈɔnt", "zęby" to "zˈɛmbɨ", "wziąć" to "vʑˈɔɲtɕ", "auto" to "ˈawtɔ", "nauka" to "naˈuka",
-            "szczyt" to "ʃtʃˈɨt", "krzesło" to "kʃˈɛswɔ", "odjazd" to "ˈɔdjast", "dzień" to "dʑˈɛɲ", "zrobiłbym" to "zrˈɔbʲiwbɨm", "wąs" to "vˈɔ̃s")
+            "szczyt" to "ʃtʃˈɨt", "krzesło" to "kʃˈɛswɔ", "odjazd" to "ˈɔdjast", "dzień" to "dʑˈɛɲ", "zrobiłbym" to "zrˈɔbʲiwbɨm", "wąs" to "vˈɔ̃s", "rondzie" to "rˈɔɲdʑɛ", "rondo" to "rˈɔndɔ")
         for ((w, ipa) in words) assertEquals(ipa, pl.toEspeakIpa(w), w)
     }
 
