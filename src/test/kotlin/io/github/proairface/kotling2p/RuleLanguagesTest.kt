@@ -62,10 +62,18 @@ class RuleLanguagesTest {
 
     @Test
     fun hungarianDirections() {
-        assertEquals("hˈaːromsaːz mˈeːtɛr mˈuːlvɑ fˈorduʎjon bˈɑlrɑ ɑ kˈoʃuːt lˈɑjoʃ ˈutsːaːbɑ.", hu.toEspeakIpa("300 méter múlva forduljon balra a Kossuth Lajos utcába."))
+        assertEquals("hˈaːromsaːz mˈeːtɛr mˈuːlvɑ: fˈorduʎjon bˈɑlrɑ ɑ kˈoʃuːt lˈɑjoʃ ˈutsːaːbɑ.", hu.toEspeakIpa("300 méter múlva forduljon balra a Kossuth Lajos utcába."))
         assertEquals(hu.toEspeakIpa("háromszáz méterre"), hu.toEspeakIpa("300 m-re"))
         assertEquals(hu.toEspeakIpa("két csomag, huszonkét kilométer"), hu.toEspeakIpa("2 csomag, 22 km"))
         assertEquals(hu.toEspeakIpa("egy egész öt tized kilométer"), hu.toEspeakIpa("1.5 km"))
+    }
+
+    /** A direction is not said in one breath, and a comma that is already there is not doubled. */
+    @Test
+    fun hungarianBreathesWhereAPhraseEnds() {
+        assertEquals(hu.toEspeakIpa("300 méter múlva, forduljon"), hu.toEspeakIpa("300 méter múlva forduljon"))
+        assertEquals(hu.toEspeakIpa("a második kijáraton: a Fő utca"), hu.toEspeakIpa("a(z) 2. kijáraton a(z) Fő utca"))
+        assertEquals("mˈuːlvɑ.", hu.toEspeakIpa("múlva."))
     }
 
     /** Valhalla leaves the choice of article open in its Hungarian directions. */

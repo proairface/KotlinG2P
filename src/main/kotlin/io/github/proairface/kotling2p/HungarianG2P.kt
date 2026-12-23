@@ -6,7 +6,15 @@ package io.github.proairface.kotling2p
  * give in to the next one ("szabadság", "útja"), and family names in their old spelling ("Kossuth").
  */
 class HungarianG2P {
-    fun toEspeakIpa(text: String): String = RuleSpeech.transcribe(numbers(text), ::number, ::word) { LETTERS[it] }
+    // The Hungarian voices often run through a comma; at a colon all three of them take a breath.
+    fun toEspeakIpa(text: String): String =
+        RuleSpeech.transcribe(numbers(breaths(text)), ::number, ::word) { LETTERS[it] }.replace(", ", ": ")
+
+    /**
+     * A short pause where a phrase ends: "300 méter múlva, forduljon balra". Written Hungarian has no
+     * comma there, and without one the voices say a whole direction in one breath, over three seconds.
+     */
+    private fun breaths(text: String): String = PHRASE_END.replace(text) { it.value + "," }
 
     /** What a number needs from the word after it: "3. kijárat", "2 csomag" (két, not kettő), "300 m-re". */
     private fun numbers(text: String): String {
@@ -136,6 +144,7 @@ class HungarianG2P {
         )
         val UNSTRESSED = setOf("a", "az", "és", "is", "hogy", "ha")
 
+        val PHRASE_END = Regex("""(?<!\p{L})(?:múlva|kijárat(?:on|ot|nál))(?= \p{L})""", RegexOption.IGNORE_CASE)
         val ARTICLE = Regex("""(?<!\p{L})[Aa]\(z\) ([\p{L}\d]+)""")
         val VOWEL_START = Regex("""^(?:[aáeéiíoóöőuúüű]|[flmnrsxy]\d|5|1$|1\d{3}$)""", RegexOption.IGNORE_CASE)
         val UNIT = Regex("""(?<=\d )(km|m)(?![\p{L}/])(?:-(\p{L}+))?""")
