@@ -117,7 +117,7 @@ class RuleLanguagesTest {
         val known = "abcdefhijklmnopqrstuvwxyzæçðøħŋœɐɑɒɔəɛɜɟɡɣɪɾʁʂʃʊʌʎʒʝˈˌːβθɲɹɕʑɨʲ\u0303\u0329\u031D\u030A .,:;!?".toSet()
         val cyrillic = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя' .,:;!?".toSet()
         for (n in names) {
-            for (ipa in listOf(es.toEspeakIpa(n), it.toEspeakIpa(n), pl.toEspeakIpa(n), hu.toEspeakIpa(n), GermanG2P().toEspeakIpa(n), FrenchG2P().toEspeakIpa(n), CzechG2P().toEspeakIpa(n), PortugueseG2P().toEspeakIpa(n))) assertTrue(ipa.all { c -> c in known }, "$n -> $ipa")
+            for (ipa in listOf(es.toEspeakIpa(n), it.toEspeakIpa(n), pl.toEspeakIpa(n), hu.toEspeakIpa(n), GermanG2P().toEspeakIpa(n), FrenchG2P().toEspeakIpa(n), CzechG2P().toEspeakIpa(n), PortugueseG2P().toEspeakIpa(n), RomanianG2P().toEspeakIpa(n))) assertTrue(ipa.all { c -> c in known }, "$n -> $ipa")
             assertTrue(uk.toEspeakIpa(n).all { c -> c in cyrillic }, "$n -> ${uk.toEspeakIpa(n)}")
         }
     }
@@ -198,5 +198,21 @@ class RuleLanguagesTest {
         for ((a, b) in listOf(
             "350 m" to "trezentos e cinquenta metros", "1 km" to "um quilômetro", "2 saídas" to "duas saídas", "3ª saída" to "terceira saída", "Av. Paulista" to "avenida Paulista", "100" to "cem", "1500" to "mil quinhentos",
         )) assertEquals(pt.toEspeakIpa(b), pt.toEspeakIpa(a), a)
+    }
+
+    @Test
+    fun `Romanian reads gliding vowels, soft endings and stress`() {
+        val ro = RomanianG2P()
+        for ((text, ipa) in listOf(
+            "Virează la stânga" to "viɾˈeazə la stˈɨŋɡa", "Piața Unirii" to "pjˈatsa unˈiɾiɪ", "ieșire" to "jeʃˈiɾe", "București" to "bˌukuɾˈeʃtʲʲ", "metri" to "mˈetri",
+            "bulevardul" to "bˌulevˈardul", "mergeți" to "mˈerdʒetsʲʲ", "puteți" to "putˈetsʲʲ", "accident" to "ˌaktʃidˈent", "înainte" to "ˌɨnaˈinte", "ciocan" to "tʃokˈan",
+            "pentru a evita" to "pˈentru a ˌevitˈa", "farmacie" to "fˌarmatʃˈie", "destinație" to "dˌestinˈatsje",
+        )) assertEquals(ipa, ro.toEspeakIpa(text), text)
+        for ((a, b) in listOf(
+            "300 m" to "trei sute de metri", "80 metri" to "optzeci de metri", "115 m" to "o sută cincisprezece metri", "2 km" to "doi kilometri", "1 km" to "un kilometru", "1,5 km" to "unu virgulă cinci kilometri",
+            "2 livrări" to "două livrări", "a 2-a ieșire" to "a doua ieșire", "Str. Unirii 21" to "Strada Unirii douăzeci și unu", "2000" to "două mii", "25000" to "douăzeci și cinci de mii",
+            "Braşov, Piaţa" to "Brașov, Piața",
+        )) assertEquals(ro.toEspeakIpa(b), ro.toEspeakIpa(a), a)
+        assertTrue(":" in ro.toEspeakIpa("Virează la stânga pe Strada Câmpului"), "a breath before the road's name")
     }
 }

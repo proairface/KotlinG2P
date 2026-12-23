@@ -9,6 +9,7 @@ import io.github.proairface.kotling2p.HungarianG2P
 import io.github.proairface.kotling2p.ItalianG2P
 import io.github.proairface.kotling2p.PolishG2P
 import io.github.proairface.kotling2p.PortugueseG2P
+import io.github.proairface.kotling2p.RomanianG2P
 import io.github.proairface.kotling2p.SpanishG2P
 import io.github.proairface.kotling2p.UkrainianText
 
@@ -22,6 +23,7 @@ object RuleDump {
             "de" -> GermanG2P()::toEspeakIpa
             "fr" -> FrenchG2P()::toEspeakIpa
             "pt" -> PortugueseG2P()::toEspeakIpa
+            "ro" -> RomanianG2P()::toEspeakIpa
             "cs" -> CzechG2P()::toEspeakIpa
             "es" -> SpanishG2P()::toEspeakIpa
             "it" -> ItalianG2P()::toEspeakIpa
