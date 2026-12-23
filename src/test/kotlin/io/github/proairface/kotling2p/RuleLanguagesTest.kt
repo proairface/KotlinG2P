@@ -121,4 +121,12 @@ class RuleLanguagesTest {
             assertTrue(uk.toEspeakIpa(n).all { c -> c in cyrillic }, "$n -> ${uk.toEspeakIpa(n)}")
         }
     }
+
+    @Test
+    fun `Italian reads S as the saint it stands for`() {
+        val it = ItalianG2P()
+        assertEquals(it.toEspeakIpa("Via di San Marco"), it.toEspeakIpa("Via di S. Marco"))
+        assertEquals(it.toEspeakIpa("Santa Lucia, San Luca"), it.toEspeakIpa("S. Lucia, S.Luca"))
+        assertEquals(it.toEspeakIpa("Sant'Andrea"), it.toEspeakIpa("S. Andrea"))
+    }
 }

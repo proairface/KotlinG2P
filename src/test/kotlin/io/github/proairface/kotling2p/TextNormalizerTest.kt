@@ -40,4 +40,16 @@ class TextNormalizerTest {
     fun stripsSurroundingPunctuation() {
         assertEquals(listOf("MAIN", "STREET"), TextNormalizer.tokenize("Main St."))
     }
+
+    @Test
+    fun `reads road numbers and decimals whole`() {
+        assertEquals(listOf("ONTO", "M", "TWENTY", "FIVE"), TextNormalizer.tokenize("onto M25"))
+        assertEquals(listOf("I", "NINETY", "FIVE"), TextNormalizer.tokenize("I-95"))
+        assertEquals(listOf("AY", "TWO"), TextNormalizer.tokenize("A2"))
+        assertEquals(listOf("TWELVE", "AY"), TextNormalizer.tokenize("12A"))
+        assertEquals(listOf("U", "S", "ONE", "HUNDRED", "ONE"), TextNormalizer.tokenize("US 101"))
+        assertEquals(listOf("ONE", "POINT", "FIVE", "MILES"), TextNormalizer.tokenize("1.5 miles"))
+        assertEquals(TextNormalizer.tokenize("1500 feet"), TextNormalizer.tokenize("1,500 feet"))
+        assertEquals(listOf("TELL", "US"), TextNormalizer.tokenize("Tell us"))
+    }
 }

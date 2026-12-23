@@ -39,6 +39,7 @@ class G2P(
      * first, before tokenization, so the two don't conflict.
      */
     fun toEspeakIpa(text: String): String {
+        val text = TextNormalizer.numbers(text)
         val clauses = CLAUSE_PUNCTUATION.split(text).map { it.trim() }.filter { it.isNotEmpty() }
         val marks = CLAUSE_PUNCTUATION.findAll(text).map { it.value }.toList()
         // No linking r across a clause mark: espeak writes "hˈiə, nˌiəɹ ɐ" (here, near a).
