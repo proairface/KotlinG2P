@@ -174,7 +174,7 @@ class PolishG2P {
         )
         val VOICELESS = VOICED.entries.associate { (voiced, voiceless) -> voiceless to voiced }
 
-        val UNIT = Regex("""(?<![\d.,])(\d+(?:[.,]\d+)?) ?(km|m)\b(?!/)""")
+        val UNIT = Regex("""(?<![\d.,])(\d+(?:[.,]\d+)?) ?(km|m)(?![\p{L}/])""")
         val FEMININE_TWO = Regex("""(?<![\d.,])2(?= (?:paczki|przesyłki|dostawy|minuty|godziny|ulice|osoby)\b)""")
         val PREFIXED_DZ = listOf("podzi", "podzamcz", "odzna", "odzysk", "nadz")
         val ENCLITIC = listOf("łbym", "łbyś", "łby", "liśmy", "liście", "łyśmy", "łyście")

@@ -4,11 +4,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Spanish, Italian, Polish and Ukrainian: the sentences a driver hears, and the spelling rules behind them. */
+/** Spanish, Italian, Polish, Hungarian and Ukrainian: the sentences a driver hears, and the spelling rules behind them. */
 class RuleLanguagesTest {
     private val es = SpanishG2P()
     private val it = ItalianG2P()
     private val pl = PolishG2P()
+    private val hu = HungarianG2P()
     private val uk = UkrainianText()
 
     @Test
@@ -60,6 +61,29 @@ class RuleLanguagesTest {
     }
 
     @Test
+    fun hungarianDirections() {
+        assertEquals("hˈaːromsaːz mˈeːtɛr mˈuːlvɑ fˈorduʎjon bˈɑlrɑ ɑ kˈoʃuːt lˈɑjoʃ ˈutsːaːbɑ.", hu.toEspeakIpa("300 méter múlva forduljon balra a Kossuth Lajos utcába."))
+        assertEquals(hu.toEspeakIpa("háromszáz méterre"), hu.toEspeakIpa("300 m-re"))
+        assertEquals(hu.toEspeakIpa("két csomag, huszonkét kilométer"), hu.toEspeakIpa("2 csomag, 22 km"))
+        assertEquals(hu.toEspeakIpa("egy egész öt tized kilométer"), hu.toEspeakIpa("1.5 km"))
+    }
+
+    /** Valhalla leaves the choice of article open in its Hungarian directions. */
+    @Test
+    fun hungarianArticle() {
+        for ((written, spoken) in listOf("a(z) Öntőház" to "az Öntőház", "a(z) Fő utca" to "a Fő utca", "a(z) 2. kijárat" to "a második kijárat",
+            "a(z) 5. kijárat" to "az ötödik kijárat", "a(z) M7" to "az M7", "A(z) Duna" to "a Duna"))
+            assertEquals(hu.toEspeakIpa(spoken), hu.toEspeakIpa(written), written)
+    }
+
+    @Test
+    fun hungarianConsonantsAndOldNames() {
+        val words = mapOf("szabadság" to "sˈɑbɑtʃːaːɡ", "község" to "kˈøʃʃeːɡ", "útja" to "ˈuːcːɑ", "adj" to "ˈɑɟː", "anyja" to "ˈɑɲɲɑ", "jobbra" to "jˈobrɑ",
+            "hívtak" to "hˈiːftɑk", "zsák" to "ʒˈaːk", "Batthyány" to "bˈɑcːaːɲi", "Széchenyi" to "sˈeːtʃeːɲi", "Vörösmarty" to "vˈørøʃmɑrti")
+        for ((w, ipa) in words) assertEquals(ipa, hu.toEspeakIpa(w), w)
+    }
+
+    @Test
     fun ukrainianSpellsOutWhatItsVoiceHasNoLetterFor() {
         assertEquals("через триста метрів поверніть ліворуч.", uk.toEspeakIpa("Через 300 метрів поверніть ліворуч."))
         assertEquals("другий з'їзд на ем нуль шість", uk.toEspeakIpa("2-й з'їзд на M06"))
@@ -85,7 +109,7 @@ class RuleLanguagesTest {
         val known = "abcdefhijklmnopqrstuvwxyzæçðøħŋœɐɑɒɔəɛɜɟɡɣɪɾʁʂʃʊʌʎʒʝˈˌːβθɲɹɕʑɨʲ\u0303 .,:;!?".toSet()
         val cyrillic = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя' .,:;!?".toSet()
         for (n in names) {
-            for (ipa in listOf(es.toEspeakIpa(n), it.toEspeakIpa(n), pl.toEspeakIpa(n))) assertTrue(ipa.all { c -> c in known }, "$n -> $ipa")
+            for (ipa in listOf(es.toEspeakIpa(n), it.toEspeakIpa(n), pl.toEspeakIpa(n), hu.toEspeakIpa(n))) assertTrue(ipa.all { c -> c in known }, "$n -> $ipa")
             assertTrue(uk.toEspeakIpa(n).all { c -> c in cyrillic }, "$n -> ${uk.toEspeakIpa(n)}")
         }
     }

@@ -343,9 +343,9 @@ trail** — sources cited, what was tried and rejected (including a real audio A
 secondary-stress attempt), and what's still open — written for continuity across sessions, not
 just as a summary.
 
-## Spanish, Italian, Polish and Ukrainian
+## Spanish, Italian, Polish, Hungarian and Ukrainian
 
-`SpanishG2P`, `ItalianG2P` and `PolishG2P` work by rule, from each language's own orthography: no model, no data
+`SpanishG2P`, `ItalianG2P`, `PolishG2P` and `HungarianG2P` work by rule, from each language's own orthography: no model, no data
 file. `UkrainianText` serves a voice trained on plain text (`phoneme_type: text`), so it returns text:
 digits spelled out and Latin names in Cyrillic, which are what such a voice has no symbol for.
 
@@ -357,7 +357,12 @@ same voice are the yardstick):
 |---|---|---|
 | `es_ES-davefx-medium` | 5.8% | 5.2% |
 | `it_IT-paola-medium` | 6.8% | 9.0% |
+| `hu_HU-anna-medium` (14 sentences) | 13.9% | 15.0% |
+| `hu_HU-berta-medium` (14 sentences) | 15.2% | 16.3% |
+| `hu_HU-imre-medium` (14 sentences) | 13.7% | 15.8% |
 | `uk_UA-ukrainian_tts-medium`, speaker 2 | 4.8% | does not apply |
+
+Whisper itself is weaker in Hungarian, so compare that row with espeak-ng, not with the other languages.
 
 Known gap: Italian stress before the last syllable but one is not written ("telefono"). It comes from
 word endings and a word list in `ItalianG2P`; a name in neither gets the usual stress. No native speaker

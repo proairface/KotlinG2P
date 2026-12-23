@@ -1,6 +1,7 @@
 package io.github.proairface.kotling2p.trainer
 
 import io.github.proairface.kotling2p.ItalianG2P
+import io.github.proairface.kotling2p.HungarianG2P
 import io.github.proairface.kotling2p.PolishG2P
 import io.github.proairface.kotling2p.SpanishG2P
 import io.github.proairface.kotling2p.UkrainianText
@@ -13,6 +14,7 @@ object RuleDump {
             "es" -> SpanishG2P()::toEspeakIpa
             "it" -> ItalianG2P()::toEspeakIpa
             "pl" -> PolishG2P()::toEspeakIpa
+            "hu" -> HungarianG2P()::toEspeakIpa
             else -> UkrainianText()::toEspeakIpa
         }
         val out = java.io.PrintStream(System.out, true, "UTF-8")
