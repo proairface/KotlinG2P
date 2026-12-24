@@ -3,6 +3,8 @@ package io.github.proairface.kotling2p.trainer
 import io.github.proairface.kotling2p.BulgarianG2P
 import io.github.proairface.kotling2p.DutchG2P
 import io.github.proairface.kotling2p.CzechG2P
+import io.github.proairface.kotling2p.SlovakG2P
+import io.github.proairface.kotling2p.FinnishG2P
 import io.github.proairface.kotling2p.FrenchG2P
 import io.github.proairface.kotling2p.G2P
 import io.github.proairface.kotling2p.GermanG2P
@@ -29,6 +31,8 @@ object RuleDump {
             "bg" -> BulgarianG2P()::toEspeakIpa
             "sv" -> SwedishG2P()::toEspeakIpa
             "cs" -> CzechG2P()::toEspeakIpa
+            "sk" -> SlovakG2P()::toEspeakIpa
+            "fi" -> FinnishG2P()::toEspeakIpa
             "es" -> SpanishG2P()::toEspeakIpa
             "it" -> ItalianG2P()::toEspeakIpa
             "pl" -> PolishG2P()::toEspeakIpa

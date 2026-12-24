@@ -343,9 +343,9 @@ trail** — sources cited, what was tried and rejected (including a real audio A
 secondary-stress attempt), and what's still open — written for continuity across sessions, not
 just as a summary.
 
-## Spanish, Italian, German, French, Portuguese, Czech, Romanian, Bulgarian, Swedish, Polish, Hungarian and Ukrainian
+## Spanish, Italian, German, French, Portuguese, Czech, Romanian, Bulgarian, Swedish, Slovak, Finnish, Polish, Hungarian and Ukrainian
 
-`SpanishG2P`, `ItalianG2P`, `GermanG2P`, `FrenchG2P`, `PortugueseG2P` (Brazilian), `CzechG2P`, `RomanianG2P`, `BulgarianG2P`, `SwedishG2P`, `PolishG2P` and `HungarianG2P` work by rule, from each language's own orthography: no model, no data
+`SpanishG2P`, `ItalianG2P`, `GermanG2P`, `FrenchG2P`, `PortugueseG2P` (Brazilian), `CzechG2P`, `RomanianG2P`, `BulgarianG2P`, `SwedishG2P`, `SlovakG2P`, `FinnishG2P`, `PolishG2P` and `HungarianG2P` work by rule, from each language's own orthography: no model, no data
 file. `UkrainianText` serves a voice trained on plain text (`phoneme_type: text`), so it returns text:
 digits spelled out and Latin names in Cyrillic, which are what such a voice has no symbol for.
 
@@ -395,6 +395,7 @@ talked for over 3 seconds without a pause in about 6 of 12 directions with a com
 "Griviței" can get it on the wrong syllable. The same goes for `BulgarianG2P`, where the stress can fall anywhere and is
 never written either: it knows some 500 words and beginnings of words and goes by the ending for the rest.
 `SwedishG2P` cuts glued words at the parts street names are made of; a part it does not know keeps the vowels of the whole word.
+`FinnishG2P` cuts compounds the same way, holds the first consonant after words like "kadulle", and gives digits the case of the word they count ("300 metrin päästä"); `SlovakG2P` keeps d, t and n hard in the borrowed words it lists.
 
 Known gap: Italian stress before the last syllable but one is not written ("telefono"). It comes from
 word endings and a word list in `ItalianG2P`; a name in neither gets the usual stress. No native speaker
