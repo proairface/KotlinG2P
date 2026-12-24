@@ -343,9 +343,9 @@ trail** — sources cited, what was tried and rejected (including a real audio A
 secondary-stress attempt), and what's still open — written for continuity across sessions, not
 just as a summary.
 
-## Spanish, Italian, German, French, Portuguese, Czech, Romanian, Bulgarian, Swedish, Slovak, Finnish, Polish, Hungarian and Ukrainian
+## Spanish, Italian, German, French, Portuguese, Czech, Romanian, Bulgarian, Swedish, Slovak, Finnish, Greek, Polish, Hungarian and Ukrainian
 
-`SpanishG2P`, `ItalianG2P`, `GermanG2P`, `FrenchG2P`, `PortugueseG2P` (Brazilian), `CzechG2P`, `RomanianG2P`, `BulgarianG2P`, `SwedishG2P`, `SlovakG2P`, `FinnishG2P`, `PolishG2P` and `HungarianG2P` work by rule, from each language's own orthography: no model, no data
+`SpanishG2P`, `ItalianG2P`, `GermanG2P`, `FrenchG2P`, `PortugueseG2P` (Brazilian), `CzechG2P`, `RomanianG2P`, `BulgarianG2P`, `SwedishG2P`, `SlovakG2P`, `FinnishG2P`, `GreekG2P`, `PolishG2P` and `HungarianG2P` work by rule, from each language's own orthography: no model, no data
 file. `UkrainianText` serves a voice trained on plain text (`phoneme_type: text`), so it returns text:
 digits spelled out and Latin names in Cyrillic, which are what such a voice has no symbol for.
 
