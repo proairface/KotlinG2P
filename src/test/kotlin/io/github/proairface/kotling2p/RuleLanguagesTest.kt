@@ -114,10 +114,10 @@ class RuleLanguagesTest {
     @Test
     fun anyStreetNameIsSafe() {
         val names = listOf("세종대로", "شارع التحرير", "Łódzka 12", "Straße des 17. Juni", "Rue de l'Église", "O'Connell St.", "A-7", "SS16", "''", "’", "1ª", "99ª", "«»", "ŽŠČ", "123456789012", "1.2.3", "", " ", "Đường Lê Lợi", "%s {s}")
-        val known = "abcdefhijklmnopqrstuvwxyzæçðøħŋœɐɑɒɔəɛɜɟɡɣɪɾʁʂʃʊʌʎʒʝˈˌːβθɲɹɕʑɨʲ\u0303\u0329\u031D\u030A .,:;!?".toSet()
+        val known = "abcdefhijklmnopqrstuvwxyzæçðøħŋœɐɑɒɔəɛɜɟɡɣɪɫɾʁʂʃʉɵʊʌʎʒʝˈˌːβθɲɹɕʑɨʲ\u0303\u0329\u031D\u030A .,:;!?".toSet()
         val cyrillic = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя' .,:;!?".toSet()
         for (n in names) {
-            for (ipa in listOf(es.toEspeakIpa(n), it.toEspeakIpa(n), pl.toEspeakIpa(n), hu.toEspeakIpa(n), GermanG2P().toEspeakIpa(n), FrenchG2P().toEspeakIpa(n), CzechG2P().toEspeakIpa(n), PortugueseG2P().toEspeakIpa(n), RomanianG2P().toEspeakIpa(n))) assertTrue(ipa.all { c -> c in known }, "$n -> $ipa")
+            for (ipa in listOf(es.toEspeakIpa(n), it.toEspeakIpa(n), pl.toEspeakIpa(n), hu.toEspeakIpa(n), GermanG2P().toEspeakIpa(n), FrenchG2P().toEspeakIpa(n), CzechG2P().toEspeakIpa(n), PortugueseG2P().toEspeakIpa(n), RomanianG2P().toEspeakIpa(n), BulgarianG2P().toEspeakIpa(n), SwedishG2P().toEspeakIpa(n))) assertTrue(ipa.all { c -> c in known }, "$n -> $ipa")
             assertTrue(uk.toEspeakIpa(n).all { c -> c in cyrillic }, "$n -> ${uk.toEspeakIpa(n)}")
         }
     }
@@ -214,5 +214,32 @@ class RuleLanguagesTest {
             "Braşov, Piaţa" to "Brașov, Piața",
         )) assertEquals(ro.toEspeakIpa(b), ro.toEspeakIpa(a), a)
         assertTrue(":" in ro.toEspeakIpa("Virează la stânga pe Strada Câmpului"), "a breath before the road's name")
+    }
+
+    @Test
+    fun `Bulgarian reads its letters, voicing and stress`() {
+        val bg = BulgarianG2P()
+        for ((text, ipa) in listOf(
+            "Завийте наляво" to "zavˈijte nalˈavo", "дясно" to "dʲˈasno", "Левски" to "lˈefskiː", "сграда" to "zɡrˈadɐ", "град" to "ɡrˈat", "синьо" to "sˈiɲo", "архив" to "arçˈif",
+            "България" to "bəɫɡˈarijɐ", "дестинация" to "dˌestinˈatsijɐ", "навигацията" to "nˌɐviɡˈatsijɐtɐ", "вземете" to "vzemˈete", "маршрут" to "marʃrˈut", "по улица Раковска" to "po ˈulitsɐ rakˈofskɐ",
+        )) assertEquals(ipa, bg.toEspeakIpa(text), text)
+        for ((a, b) in listOf(
+            "300 м" to "триста метра", "1 км" to "един километър", "125 км" to "сто двайсет и пет километра", "2 пратки" to "две пратки", "22 минути" to "двайсет и две минути", "изход 3-тия" to "изход третия",
+            "бул. 8-ми Приморски полк" to "булевард осми Приморски полк", "ул. Раковска" to "улица Раковска", "д-р Петров" to "доктор Петров", "2000 м" to "две хиляди метра", "21-ва" to "двайсет и първа",
+        )) assertEquals(bg.toEspeakIpa(b), bg.toEspeakIpa(a), a)
+    }
+
+    @Test
+    fun `Swedish reads its long vowels, soft consonants and glued words`() {
+        val sv = SwedishG2P()
+        for ((text, ipa) in listOf(
+            "Sväng vänster" to "svˈɛŋ vˈɛnstər", "kyrka" to "ɕˈyrka", "gata" to "ɡˈɑːta", "göra" to "jˈøːra", "sjö" to "sxˈøː", "skylt" to "sxˈylt", "skola" to "skˈuːla", "ljud" to "jˈʉd",
+            "tack" to "tˈak", "tak" to "tˈɑːk", "station" to "stasxˈuːn", "trafik" to "trafˈiːk", "parkering" to "parkˈeːrɪŋ", "hotell" to "hʊtˈɛl", "försening" to "fœʂˈeːnɪŋ", "bageriet" to "baɡɛrˈiːət",
+            "Kungsgatan" to "kˈɵŋsɡˌɑːtan", "Storgatan" to "stˈuːrɡˌɑːtan", "Björngårdsvägen" to "bjˈœːrnɡˌoːrdsvˌɛːɡən", "Linköping" to "lˈɪnɕˌøːpɪŋ", "rondellen" to "rɔndˈɛlən",
+        )) assertEquals(ipa, sv.toEspeakIpa(text), text)
+        for ((a, b) in listOf(
+            "350 m" to "trehundrafemtio meter", "28" to "tjugoåtta", "1 km" to "en kilometer", "1.5 km" to "ett komma fem kilometer", "den 2:a avfarten" to "den andra avfarten", "den 3:e avfarten" to "den tredje avfarten",
+            "S:t Eriksgatan" to "Sankt Eriksgatan", "V. Hamngatan" to "Västra Hamngatan", "50 km/h" to "femtio kilometer i timmen", "Rv 40" to "riksväg fyrtio",
+        )) assertEquals(sv.toEspeakIpa(b).filter { it !in "ˈˌ " }, sv.toEspeakIpa(a).filter { it !in "ˈˌ " }, a)
     }
 }
