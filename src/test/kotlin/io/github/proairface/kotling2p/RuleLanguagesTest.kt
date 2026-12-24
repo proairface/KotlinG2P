@@ -117,7 +117,7 @@ class RuleLanguagesTest {
         val known = "abcdefhijklmnopqrstuvwxyzæçðøħŋœɐɑɒɔəɛɜɟɡɣɪɫɾʁʂʃʉɵʊʌʎʒʝˈˌːβθɲɹɕʑɨʲ\u0303\u0329\u031D\u030A .,:;!?".toSet()
         val cyrillic = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя' .,:;!?".toSet()
         for (n in names) {
-            for (ipa in listOf(es.toEspeakIpa(n), it.toEspeakIpa(n), pl.toEspeakIpa(n), hu.toEspeakIpa(n), GermanG2P().toEspeakIpa(n), FrenchG2P().toEspeakIpa(n), CzechG2P().toEspeakIpa(n), PortugueseG2P().toEspeakIpa(n), RomanianG2P().toEspeakIpa(n), BulgarianG2P().toEspeakIpa(n), SwedishG2P().toEspeakIpa(n))) assertTrue(ipa.all { c -> c in known }, "$n -> $ipa")
+            for (ipa in listOf(es.toEspeakIpa(n), it.toEspeakIpa(n), pl.toEspeakIpa(n), hu.toEspeakIpa(n), GermanG2P().toEspeakIpa(n), FrenchG2P().toEspeakIpa(n), CzechG2P().toEspeakIpa(n), PortugueseG2P().toEspeakIpa(n), RomanianG2P().toEspeakIpa(n), BulgarianG2P().toEspeakIpa(n), SwedishG2P().toEspeakIpa(n), SlovakG2P().toEspeakIpa(n), FinnishG2P().toEspeakIpa(n), GreekG2P().toEspeakIpa(n))) assertTrue(ipa.all { c -> c in known }, "$n -> $ipa")
             assertTrue(uk.toEspeakIpa(n).all { c -> c in cyrillic }, "$n -> ${uk.toEspeakIpa(n)}")
         }
     }
@@ -186,6 +186,46 @@ class RuleLanguagesTest {
             "2 zásilky" to "dvě zásilky", "nám. Míru" to "náměstí Míru", "21" to "dvacet jedna",
         )) assertEquals(cs.toEspeakIpa(b), cs.toEspeakIpa(a), a)
         assertTrue(":" in cs.toEspeakIpa("Odbočte vlevo na Pražskou"), "a breath before the road's name")
+    }
+
+    @Test
+    fun `Slovak softens, agrees its consonants and glues short words to the next`() {
+        val sk = SlovakG2P()
+        for ((text, ipa) in listOf(
+            "vpravo" to "fprˈavo", "pravda" to "prˈawda", "Trnava" to "tˈr\u0329nava", "ľudia" to "ʎˈudʲia", "deti" to "dʲˈetʲi", "hotel" to "hˈotel", "chlieb" to "xliˈep",
+            "peknej" to "pˈeknej", "v Trnave" to "ftˈr\u0329nave", "s nami" to "znˈami", "kilometer" to "kˈilomˌeter",
+        )) assertEquals(ipa, sk.toEspeakIpa(text), text)
+        for ((a, b) in listOf(
+            "O 300 m" to "o tristo metrov", "Pokračujte 3 kilometrov." to "Pokračujte tri kilometre.", "1,5 km" to "jeden a pol kilometra", "2. výjazdom" to "druhým výjazdom",
+            "na 3. výjazde" to "na treťom výjazde", "5. ulica" to "piata ulica", "2 zásielky" to "dve zásielky", "nám. Slobody" to "námestie Slobody", "1 km" to "jeden kilometer",
+        )) assertEquals(sk.toEspeakIpa(b), sk.toEspeakIpa(a), a)
+    }
+
+    @Test
+    fun `Finnish cuts compounds, links words and gives numbers their case`() {
+        val fi = FinnishG2P()
+        for ((text, ipa) in listOf(
+            "Mannerheimintie" to "mˈannerhˌeimɪntˌie", "Hämeenkatu" to "hˈæmeːŋkˌatu", "kengät" to "kˈeŋŋæt", "yö" to "ˈyø", "tyttö" to "tˈytːø", "Kauppakatu" to "kˈaupːakˌatu",
+            // The next consonant is held after these, and n gives in to it.
+            "Aja takaisin" to "ˈaja tːˈakaisɪn", "käänny vasemmalle" to "kˈæːnnyv vˈasemmˌalle", "metrin päästä" to "mˈetrɪm pˈæːstæ",
+        )) assertEquals(ipa, fi.toEspeakIpa(text), text)
+        for ((a, b) in listOf(
+            "300 metrin päästä" to "kolmen'sadan metrin päästä", "350 metrin" to "kolmen'sadan'viiden'kymmenen metrin", "1.5 kilometrin" to "puolentoista kilometrin", "2 km" to "kaksi kilometriä",
+            "1,5 km" to "puolitoista kilometriä", "2. ulosmeno" to "toinen ulosmeno", "12. ulosmeno" to "kahdes'toista ulosmeno", "\u200E\u200E3. ulosmeno" to "kolmas ulosmeno",
+        )) assertEquals(fi.toEspeakIpa(b), fi.toEspeakIpa(a), a)
+    }
+
+    @Test
+    fun `Greek reads its vowel pairs, melts an i and lets a final n change the next word`() {
+        val el = GreekG2P()
+        for ((text, ipa) in listOf(
+            "ευχαριστώ" to "ˌefxaristˈo", "αύριο" to "ˈavriˌo", "χιλιόμετρα" to "çiʎˈometrˌa", "παιδιά" to "peðjˈa", "κόσμος" to "kˈozmos",
+            "γέφυρα" to "jˈefirˌa", "γάλα" to "ɣˈala", "τον κόμβο" to "toŋ ɡˈomvo", "τον πατέρα" to "tom batˈera", "πέντε" to "pˈede",
+        )) assertEquals(ipa, el.toEspeakIpa(text), text)
+        for ((a, b) in listOf(
+            "τη 2η έξοδο" to "τη δεύτερη έξοδο", "την 3ηη έξοδο" to "την τρίτη έξοδο", "3 στάσεις" to "τρεις στάσεις", "1 στάση" to "μία στάση", "1,5 χλμ." to "ενάμισι χιλιόμετρο",
+            "στη Κορίνθου" to "στην Κορίνθου", "στη Λαρίσης" to "στη Λαρίσης", "ΕΟ9" to "εθνική οδό εννέα", "1500 μέτρα" to "χίλια πεντακόσια μέτρα",
+        )) assertEquals(el.toEspeakIpa(b), el.toEspeakIpa(a), a)
     }
 
     @Test
